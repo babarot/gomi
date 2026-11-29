@@ -39,6 +39,8 @@ func newTestModel() Model {
 	km := keys.NewKeyMap(keys.KeyMapConfig{DeleteEnabled: true})
 
 	l := newFileList()
+	sizes := map[string]int64{}
+	l.sizeCount = func() int { return len(sizes) }
 
 	return Model{
 		state:     NewViewState(),
@@ -51,7 +53,7 @@ func newTestModel() Model {
 		settled:   true,
 		viewport:  viewport.Model{},
 		previews:  map[string]previewResult{},
-		sizes:     map[string]int64{},
+		sizes:     sizes,
 		reading:   map[string]bool{},
 		origins:   map[string]origin{},
 		help:      help.New(),
