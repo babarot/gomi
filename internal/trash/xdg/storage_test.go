@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -1066,4 +1067,209 @@ func TestStorage_Put_SourceRemainsIsListed(t *testing.T) {
 	}
 	assertContent(t, filepath.Join(files[0].TrashPath, "a.txt"), "a")
 	assertContent(t, filepath.Join(files[0].TrashPath, "sub", "b.txt"), "b")
+}
+
+// newOtherMount returns a directory that stands for the mount point of
+// another file system, and a storage whose home trash cannot be compared
+// with it, as if on another device, and that knows only that mount
+func newOtherMount(t *testing.T, homeFallback bool) (*Storage, string) {
+	t.Helper()
+	s, dataDir := newTestXDGStorage(t, homeFallback)
+	s.homeTrash = &trashLocation{
+		root:     filepath.Join(dataDir, "missing"),
+		filesDir: s.homeTrash.filesDir,
+		infoDir:  s.homeTrash.infoDir,
+		isHome:   true,
+	}
+	mount, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.mounts = []string{mount}
+	return s, mount
+}
+
+// writeIn writes a file named name in dir and returns its path
+func writeIn(t *testing.T, dir, name, content string) string {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// When the file's mount has no trash of the user, Put creates
+// $topdir/.Trash-$uid there instead of copying the file to the home trash
+func TestSelectTrashLocation_CreatesExternalTrash(t *testing.T) {
+	uid := strconv.Itoa(os.Getuid())
+
+	t.Run(".Trash-$uid", func(t *testing.T) {
+		s, mount := newOtherMount(t, true)
+		src := writeIn(t, mount, "a.txt", "a")
+
+		loc, err := s.selectTrashLocation(src)
+		if err != nil {
+			t.Fatalf("selectTrashLocation() error = %v", err)
+		}
+		want := filepath.Join(mount, ".Trash-"+uid)
+		if loc.root != want || loc.mountRoot != mount || loc.isHome {
+			t.Fatalf("got root %s, mountRoot %s, isHome %v; want %s under %s", loc.root, loc.mountRoot, loc.isHome, want, mount)
+		}
+		for _, dir := range []string{loc.root, loc.filesDir, loc.infoDir} {
+			fi, err := os.Lstat(dir)
+			if err != nil || !fi.IsDir() || fi.Mode().Perm() != 0700 {
+				t.Errorf("%s: %v, %v; want a directory of mode 0700", dir, fi, err)
+			}
+		}
+		if again, err := s.selectTrashLocation(src); err != nil || again != loc {
+			t.Errorf("second selectTrashLocation() = %v, %v; want the trash created first", again, err)
+		}
+		if got := s.Info().Trashes; !slices.Contains(got, want) {
+			t.Errorf("Info().Trashes = %v, want %s in it", got, want)
+		}
+	})
+
+	t.Run(".Trash/$uid under a shared .Trash", func(t *testing.T) {
+		s, mount := newOtherMount(t, true)
+		shared := filepath.Join(mount, ".Trash")
+		if err := os.Mkdir(shared, 0777); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(shared, 0777|os.ModeSticky); err != nil {
+			t.Fatal(err)
+		}
+		loc, err := s.selectTrashLocation(writeIn(t, mount, "a.txt", "a"))
+		if err != nil {
+			t.Fatalf("selectTrashLocation() error = %v", err)
+		}
+		if want := filepath.Join(shared, uid); loc.root != want {
+			t.Errorf("got %s, want %s", loc.root, want)
+		}
+	})
+
+	t.Run("not under a .Trash without the sticky bit", func(t *testing.T) {
+		s, mount := newOtherMount(t, true)
+		if err := os.Mkdir(filepath.Join(mount, ".Trash"), 0777); err != nil {
+			t.Fatal(err)
+		}
+		loc, err := s.selectTrashLocation(writeIn(t, mount, "a.txt", "a"))
+		if err != nil {
+			t.Fatalf("selectTrashLocation() error = %v", err)
+		}
+		if want := filepath.Join(mount, ".Trash-"+uid); loc.root != want {
+			t.Errorf("got %s, want %s", loc.root, want)
+		}
+	})
+
+	t.Run("a symlink in its place is not followed", func(t *testing.T) {
+		s, mount := newOtherMount(t, true)
+		target := t.TempDir()
+		if err := os.Symlink(target, filepath.Join(mount, ".Trash-"+uid)); err != nil {
+			t.Fatal(err)
+		}
+		loc, err := s.selectTrashLocation(writeIn(t, mount, "a.txt", "a"))
+		if err != nil {
+			t.Fatalf("selectTrashLocation() error = %v", err)
+		}
+		if loc != s.homeTrash {
+			t.Errorf("got %s, want the home trash", loc.root)
+		}
+		if _, err := os.Stat(filepath.Join(target, "files")); !os.IsNotExist(err) {
+			t.Errorf("files was created through the symlink: %v", err)
+		}
+	})
+
+	t.Run("cannot create, with home fallback", func(t *testing.T) {
+		if os.Getuid() == 0 {
+			t.Skip("root is never denied permission")
+		}
+		s, mount := newOtherMount(t, true)
+		src := writeIn(t, mount, "a.txt", "a")
+		if err := os.Chmod(mount, 0555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(mount, 0755) })
+		loc, err := s.selectTrashLocation(src)
+		if err != nil {
+			t.Fatalf("selectTrashLocation() error = %v", err)
+		}
+		if loc != s.homeTrash {
+			t.Errorf("got %s, want the home trash", loc.root)
+		}
+	})
+
+	t.Run("cannot create, without home fallback", func(t *testing.T) {
+		if os.Getuid() == 0 {
+			t.Skip("root is never denied permission")
+		}
+		s, mount := newOtherMount(t, false)
+		src := writeIn(t, mount, "a.txt", "a")
+		if err := os.Chmod(mount, 0555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(mount, 0755) })
+		if _, err := s.selectTrashLocation(src); !errors.Is(err, trash.ErrCrossDevice) {
+			t.Errorf("selectTrashLocation() error = %v, want ErrCrossDevice", err)
+		}
+	})
+
+	t.Run("not on a known mount", func(t *testing.T) {
+		s, _ := newOtherMount(t, false)
+		if _, err := s.selectTrashLocation(writeIn(t, t.TempDir(), "a.txt", "a")); !errors.Is(err, trash.ErrCrossDevice) {
+			t.Errorf("selectTrashLocation() error = %v, want ErrCrossDevice", err)
+		}
+	})
+}
+
+// Puts run in parallel; the trash they all need is created once
+func TestSelectTrashLocation_CreatesExternalTrashOnce(t *testing.T) {
+	s, mount := newOtherMount(t, false)
+	locs := make([]*trashLocation, 8)
+	var wg sync.WaitGroup
+	for i := range locs {
+		src := writeIn(t, mount, fmt.Sprintf("%d.txt", i), "x")
+		wg.Go(func() {
+			loc, err := s.selectTrashLocation(src)
+			if err != nil {
+				t.Errorf("selectTrashLocation() error = %v", err)
+			}
+			locs[i] = loc
+		})
+	}
+	wg.Wait()
+	for _, loc := range locs {
+		if loc != locs[0] {
+			t.Fatalf("got different trashes: %v", locs)
+		}
+	}
+	if n := len(s.externals()); n != 1 {
+		t.Errorf("%d external trashes, want 1", n)
+	}
+}
+
+// A file put in a trash Put created is listed, with the path it came from,
+// and restored from there
+func TestStorage_Put_CreatedExternalTrash(t *testing.T) {
+	s, mount := newOtherMount(t, false)
+	src := writeIn(t, mount, "a.txt", "a")
+
+	if err := s.Put(src); err != nil {
+		t.Fatalf("Put() error = %v", err)
+	}
+	assertNotExist(t, src)
+	trashed := filepath.Join(mount, ".Trash-"+strconv.Itoa(os.Getuid()), "files", "a.txt")
+	assertContent(t, trashed, "a")
+
+	files, err := s.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 || files[0].OriginalPath != src || files[0].TrashPath != trashed {
+		t.Fatalf("List() = %v, want %s from %s", files, trashed, src)
+	}
+	if err := s.Restore(files[0], ""); err != nil {
+		t.Fatalf("Restore() error = %v", err)
+	}
+	assertContent(t, src, "a")
 }
