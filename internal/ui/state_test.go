@@ -9,8 +9,8 @@ func TestNewViewState(t *testing.T) {
 	if s.current != ListView {
 		t.Errorf("current = %v, want ListView", s.current)
 	}
-	if s.confirmation.state != ConfirmStateYesNo {
-		t.Errorf("confirmation.state = %v, want ConfirmStateYesNo", s.confirmation.state)
+	if s.Confirming() {
+		t.Error("the confirmation is open at the start")
 	}
 }
 
@@ -26,109 +26,17 @@ func TestViewState_SetView(t *testing.T) {
 func TestViewState_OpenConfirm(t *testing.T) {
 	s := NewViewState()
 
-	files := []File{{}, {}}
-	s.OpenConfirm(ConfirmStateTypeYES, files)
-
+	s.OpenConfirm([]File{{}, {}})
 	if !s.Confirming() {
 		t.Error("confirmation should be open")
-	}
-	if s.confirmation.state != ConfirmStateTypeYES {
-		t.Errorf("state = %v, want ConfirmStateTypeYES", s.confirmation.state)
 	}
 	if len(s.confirmation.files) != 2 {
 		t.Errorf("files = %d, want 2", len(s.confirmation.files))
 	}
-	if s.confirmation.yesInput != "" {
-		t.Error("yesInput should be reset")
-	}
-}
 
-func TestViewState_UpdateYesInput(t *testing.T) {
-	s := NewViewState()
-
-	// Correct sequence: Y, E, S
-	s.UpdateYesInput("Y")
-	if s.confirmation.yesInput != "Y" {
-		t.Errorf("yesInput = %q, want %q", s.confirmation.yesInput, "Y")
-	}
-
-	s.UpdateYesInput("E")
-	if s.confirmation.yesInput != "YE" {
-		t.Errorf("yesInput = %q, want %q", s.confirmation.yesInput, "YE")
-	}
-
-	s.UpdateYesInput("S")
-	if s.confirmation.yesInput != "YES" {
-		t.Errorf("yesInput = %q, want %q", s.confirmation.yesInput, "YES")
-	}
-
-	if !s.IsYesComplete() {
-		t.Error("should be complete after Y-E-S")
-	}
-}
-
-func TestViewState_UpdateYesInput_WrongChars(t *testing.T) {
-	s := NewViewState()
-
-	// Wrong first char
-	s.UpdateYesInput("y") // lowercase
-	if s.confirmation.yesInput != "" {
-		t.Errorf("yesInput = %q, want empty (lowercase y rejected)", s.confirmation.yesInput)
-	}
-
-	// Start correctly, then wrong
-	s.UpdateYesInput("Y")
-	s.UpdateYesInput("X") // wrong
-	if s.confirmation.yesInput != "Y" {
-		t.Errorf("yesInput = %q, want %q (wrong second char rejected)", s.confirmation.yesInput, "Y")
-	}
-}
-
-func TestViewState_BackspaceYesInput(t *testing.T) {
-	s := NewViewState()
-
-	s.UpdateYesInput("Y")
-	s.UpdateYesInput("E")
-	s.BackspaceYesInput()
-	if s.confirmation.yesInput != "Y" {
-		t.Errorf("yesInput = %q, want %q after backspace", s.confirmation.yesInput, "Y")
-	}
-
-	// Backspace on empty should be safe
-	s.BackspaceYesInput()
-	s.BackspaceYesInput() // now empty
-	s.BackspaceYesInput() // extra backspace on empty
-	if s.confirmation.yesInput != "" {
-		t.Errorf("yesInput = %q, want empty", s.confirmation.yesInput)
-	}
-}
-
-func TestViewState_ClearYesInput(t *testing.T) {
-	s := NewViewState()
-	s.UpdateYesInput("Y")
-	s.UpdateYesInput("E")
-	s.ClearYesInput()
-	if s.confirmation.yesInput != "" {
-		t.Error("yesInput should be empty after clear")
-	}
-}
-
-func TestViewState_IsYesComplete(t *testing.T) {
-	s := NewViewState()
-
-	if s.IsYesComplete() {
-		t.Error("should not be complete initially")
-	}
-
-	s.UpdateYesInput("Y")
-	if s.IsYesComplete() {
-		t.Error("should not be complete after only Y")
-	}
-
-	s.UpdateYesInput("E")
-	s.UpdateYesInput("S")
-	if !s.IsYesComplete() {
-		t.Error("should be complete after YES")
+	s.CloseConfirm()
+	if s.Confirming() {
+		t.Error("confirmation should be closed")
 	}
 }
 

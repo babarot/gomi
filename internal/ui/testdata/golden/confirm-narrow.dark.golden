@@ -1,0 +1,71 @@
+-- screen --
+ gomi  12 in the trash · 1.7K        view: recent
+── Today ─────────────────────── 2 files · 166B ──
+    10:00   main.go       ~/projects/gomi   72B
+    07:00   notes/        ~/docs            94B
+── Yesterday ───────────────────── 1 file · 12B ──
+    10:00   archive.bin   ~/Downloads       12B
+── Friday ─────────────────────── 1 file · 1.4K ──
+    10:00   long.txt      ~/projects/gomi  1.4K
+── Thursday ───────────────────── 2 files · 78B ──
+    10:00 ┌ README.md     ~/projects/gomi   44B
+          └ config.yaml   ~/projects/gomi   34B !
+── Tuesday ──────────────────────── 1 file · 2B ──
+▎ ✗ 10:00   a-very-long…  ~/projects/gomi    2B   
+── Monday ───────────────────────── 1 file · 2B ──
+    10:00   another-qui…  ~/projects/gomi    2B
+── Sun, Jun 8 ───────────────────── 1 file · 2B ──
+    10:00   yet-another…  ~/projects/gomi    2B
+── Thu, Jun 5 ───────────────────── 1 file · 9B ──
+    12:00   todo.txt      ~/projects/gomi    9B
+── Mon, May 26 ─────────────────── 1 file · 17B ──
+    12:00   report.csv    /tmp              17B +
+── Tue, May 6 ───────────────────── 1 file · 4B ──
+    12:00   old.log       /tmp               4B +
+
+
+
+
+  12 files   ! a file has its name now   + its fo…
+  permanently delete a-…, 2B?  y delete · esc keep
+  ↑/k up • ↓/j down • enter restore • space detail • tab select • / filter • v view • ? more
+-- styles --
+L1 1-49 fg=#4d4d4d
+L2 0-50 fg=#4d4d4d
+L3 4-47 fg=#4d4d4d
+L4 4-47 fg=#4d4d4d
+L5 0-50 fg=#4d4d4d
+L6 4-47 fg=#4d4d4d
+L7 0-50 fg=#4d4d4d
+L8 4-47 fg=#4d4d4d
+L9 0-50 fg=#4d4d4d
+L10 4-47 fg=#4d4d4d
+L11 10-49 fg=#4d4d4d
+L12 0-2 fg=#3c3c3c
+L12 3-10 fg=#bbbbbb bold
+L12 11-35 fg=#3c3c3c
+L12 36-47 fg=#777777
+L12 48-50 fg=#3c3c3c
+L13 0-2 fg=#ad58b4 bg=#2e2e2e
+L13 2-4 fg=#f7768e bg=#2e2e2e bold
+L13 4-12 fg=#777777 bg=#2e2e2e
+L13 12-24 fg=#f7768e bg=#2e2e2e bold strike
+L13 24-50 fg=#777777 bg=#2e2e2e
+L14 0-50 fg=#4d4d4d
+L15 4-47 fg=#4d4d4d
+L16 0-50 fg=#4d4d4d
+L17 4-47 fg=#4d4d4d
+L18 0-50 fg=#4d4d4d
+L19 4-47 fg=#4d4d4d
+L20 0-50 fg=#4d4d4d
+L21 4-49 fg=#4d4d4d
+L22 0-50 fg=#4d4d4d
+L23 4-49 fg=#4d4d4d
+L28 2-50 fg=#4d4d4d
+L29 2-29 fg=#f7768e bold
+L29 31-32 fg=#ad58b4 bold
+L29 33-39 fg=#777777
+L29 40-41 fg=#3c3c3c
+L29 42-45 fg=#ad58b4 bold
+L29 46-50 fg=#777777
+L30 2-92 fg=#4d4d4d

@@ -228,7 +228,8 @@ core:
 
   permanent_delete:
     enable: false       # If true, enables permanent deletion of files from trash.
-                        # When enabled, files can be deleted permanently using the 'D' key.
+                        # When enabled, files can be deleted permanently using the 'D' key:
+                        # the status line asks, and 'y' deletes them, 'n' or 'esc' keeps them.
                         # This operation is irreversible and bypasses the trash.
                         # Default is false for safety.
 
@@ -272,7 +273,10 @@ ui:
         scroll:                 # not used
           fg: "#EEEEDD"
           bg: "#3C3C3C"
-    deletion_dialog: "#FF007F" # pink - the frame of the confirm dialog and the ! mark
+    deletion_dialog: ""  # the delete confirmation and the ! mark; empty is a red that
+                         # suits the terminal's background (#F7768E on dark, #D1365F on
+                         # light). A config file written by an older gomi has "#FF007F"
+                         # here; remove the value to get the new default
   exit_message: bye!   # Customizable exit message
   paginator_type: dots # not used; the list scrolls instead of paging
 

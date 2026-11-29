@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/babarot/gomi/internal/config"
 	"github.com/babarot/gomi/internal/trash"
 )
@@ -193,15 +195,20 @@ func TestView_UnicodeFilter(t *testing.T) {
 	_ = m.View() // must not panic
 }
 
-func TestView_ConfirmTallerThanUI(t *testing.T) {
+// The confirmation is a line of the view, so it shows however short the
+// UI is, with the list still there
+func TestView_ConfirmInShortUI(t *testing.T) {
 	m := newTestModel()
 	m.height = minHeight
 	a, b := listFile("a", time.Hour, ""), listFile("b", 2*time.Hour, "")
 	m.list.setFiles([]File{a, b}, listNow)
-	m.state.OpenConfirm(ConfirmStateTypeYES, []File{a, b})
-	view := m.View().Content // must not panic
-	if !strings.Contains(view, "YES") {
-		t.Errorf("the dialog is not shown whole:\n%s", view)
+	m.state.OpenConfirm([]File{a, b})
+	view := ansi.Strip(m.View().Content)
+	if !strings.Contains(view, "permanently delete 2 files") {
+		t.Errorf("the confirmation is not shown:\n%s", view)
+	}
+	if lines := strings.Count(view, "\n") + 1; lines > minHeight {
+		t.Errorf("the view takes %d lines, more than the %d of the UI:\n%s", lines, minHeight, view)
 	}
 }
 
@@ -372,5 +379,26 @@ func TestFileList_Scope(t *testing.T) {
 	l.cwd = string(filepath.Separator)
 	if !l.underCwd(filepath.FromSlash("/var")) {
 		t.Error("/var is not under /")
+	}
+}
+
+// On a narrow terminal the question gives way and the keys stay
+func TestConfirmLine_KeysStayWhenNarrow(t *testing.T) {
+	m := newTestModel()
+	var files []File
+	for _, name := range []string{"a", "b", "c"} {
+		files = append(files, listFile(name, time.Hour, ""))
+	}
+	m.list.setFiles(files, listNow)
+	m.state.OpenConfirm(files)
+	for _, w := range []int{30, 40, 50} {
+		m.width = w
+		line := ansi.Strip(m.confirmLine())
+		if !strings.HasSuffix(line, "y delete · esc keep") {
+			t.Errorf("width %d: the keys are cut: %q", w, line)
+		}
+		if got := ansi.StringWidth(line); got > w {
+			t.Errorf("width %d: the line is %d wide: %q", w, got, line)
+		}
 	}
 }

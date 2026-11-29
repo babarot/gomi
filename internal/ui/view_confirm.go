@@ -2,115 +2,95 @@ package ui
 
 import (
 	"fmt"
-	"log/slog"
-	"strings"
+	"slices"
 
-	"charm.land/lipgloss/v2"
-	"github.com/samber/lo"
+	"github.com/charmbracelet/x/ansi"
 )
 
-// confirmDialog renders the delete confirmation dialog
-func (m Model) confirmDialog() string {
+// doomed reports whether the confirmation open now deletes f
+func (m Model) doomed(f File) bool {
+	return m.state.Confirming() && slices.Contains(m.state.confirmation.files, f)
+}
+
+// anyDoomed reports whether the confirmation open now deletes one of files
+func (m Model) anyDoomed(files []File) bool {
+	return slices.ContainsFunc(files, m.doomed)
+}
+
+// rowDoomed reports whether a row stays bright while the confirmation is
+// open: a file it deletes, or a fold or a day heading with one in it
+func (m Model) rowDoomed(r row) bool {
+	if r.kind == rowFile {
+		return m.doomed(r.file)
+	}
+	return m.anyDoomed(r.files)
+}
+
+// dimmed draws s again in the dimmed color, dropping its own styles, for
+// what the confirmation does not ask about
+func (m Model) dimmed(s string) string {
+	if s == "" {
+		return ""
+	}
+	return m.fg(m.palette.DimmedDescription).Render(ansi.Strip(s))
+}
+
+// dimWhileConfirming dims s while the confirmation is open
+func (m Model) dimWhileConfirming(s string) string {
+	if !m.state.Confirming() {
+		return s
+	}
+	return m.dimmed(s)
+}
+
+// confirmLine is the status line while the confirmation is open: what it
+// deletes and how big that is, how many of them are still being sized,
+// and the keys. On a narrow terminal the count of files being sized goes
+// first, then the name is cut; the keys stay.
+func (m Model) confirmLine() string {
 	files := m.state.confirmation.files
-	slog.Debug("selected files on confirm view", "files", files)
+	question := m.fg(m.palette.Dialog).Bold(true)
+	keyStyle := m.fg(m.palette.Cursor).Bold(true)
+	desc := m.fg(m.palette.Description)
+	keys := keyStyle.Render(m.keyMap.Confirm.Yes.Help().Key) + desc.Render(" delete") +
+		m.fg(m.palette.HelpSeparator).Render(" · ") +
+		keyStyle.Render(m.keyMap.Confirm.No.Help().Key) + desc.Render(" keep")
 
-	var dialogContent string
-	if m.state.confirmation.state == ConfirmStateTypeYES {
-		dialogContent = m.formatConfirmationTypeYES(files)
-	} else {
-		dialogContent = m.formatConfirmation(files)
-	}
-
-	return dialogContent
-}
-
-// formatConfirmation formats the confirmation dialog content
-func (m Model) formatConfirmation(files []File) string {
-	// this function expects that a length of files is always 1
-	quotedNames := strings.Join(
-		lo.Map(files, func(f File, index int) string {
-			return "'" + f.Title() + "'"
-		}),
-		", ",
-	)
-
-	contents := []string{
-		"Are you sure you want to",
-		quotedNames + "?",
-		"",
-		"(y/n)",
-	}
-
-	return m.styles.RenderDialog(
-		lipgloss.JoinVertical(lipgloss.Center, contents...),
-	)
-}
-
-// formatConfirmationTypeYES formats the confirmation dialog content for strict YES typing verification
-// It displays the current input state with visual feedback and requires the user to type "YES" exactly
-func (m Model) formatConfirmationTypeYES(files []File) string {
-	// Display the current input state
-	const fullText = "YES"
-	var inputDisplay strings.Builder
-
-	for i, char := range fullText {
-		if i < len(m.state.confirmation.yesInput) {
-			// Already typed characters shown in normal text
-			inputDisplay.WriteString(m.styles.Confirm.Text.Render(string(m.state.confirmation.yesInput[i])))
-		} else {
-			// Not yet typed characters shown as placeholder
-			// instead of using a static underscore character for placeholders,
-			// it uses the actual character from fullText that needs to be typed (Y, E, or S).
-			//
-			// inputDisplay += m.styles.Confirm.Placeholder.Render(string(char))
-			_ = char
-			inputDisplay.WriteString(m.styles.Confirm.Placeholder.Render("_"))
+	what := fmt.Sprintf("%d files", len(files))
+	if len(files) == 1 {
+		what = files[0].Name
+		if files[0].IsDir {
+			what += "/"
 		}
 	}
-
-	// Icon indicating completion status
-	var statusIcon string
-	if m.state.IsYesComplete() {
-		statusIcon = m.styles.Confirm.Success.Render(" ✓")
-	} else {
-		statusIcon = m.styles.Confirm.Error.Render(" ✗")
-	}
-
-	quotedNames := strings.Join(
-		lo.Map(files, func(f File, index int) string {
-			return "'" + f.Title() + "'"
-		}),
-		", ",
-	)
-
-	var contents []string
-	dialogMaxWidth := defaultWidth - 6 // border (2) + padding (2) + buffer (2)
-	if len(files) > 1 && len(quotedNames) > dialogMaxWidth {
-		contents = []string{
-			"Are you sure you want to",
-			"completely delete " + fmt.Sprintf("%d files", len(files)) + "?",
-		}
-	} else {
-		contents = []string{
-			"Are you sure you want to completely delete",
-			quotedNames + "?",
+	unsized := 0
+	for _, f := range files {
+		if _, ok := m.knownSize(f); !ok {
+			unsized++
 		}
 	}
-
-	contents = append(contents, []string{
-		"",
-		"Type YES to confirm",
-		"",
-		inputDisplay.String() + statusIcon,
-		"",
-		"  (ESC to cancel, Enter to confirm)  ",
-	}...)
-
-	if m.state.IsYesComplete() && len(contents) > 4 {
-		contents[3] = "YES confirmed! Press Enter to delete"
+	note := ""
+	if unsized > 0 {
+		note = fmt.Sprintf(" %d still being sized", unsized)
+	}
+	size := m.sizeOfFiles(files)
+	ask := func(what string) string { return "permanently delete " + what + ", " + size + "?" }
+	line := func(ask, note string) string {
+		return "  " + question.Render(ask) + desc.Render(note) + "  " + keys
 	}
 
-	return m.styles.RenderDialog(
-		lipgloss.JoinVertical(lipgloss.Center, contents...),
-	)
+	s := line(ask(what), note)
+	if ansi.StringWidth(s) > m.width {
+		s = line(ask(what), "")
+	}
+	if ansi.StringWidth(s) > m.width && len(files) == 1 {
+		room := max(1, m.width-ansi.StringWidth(line(ask(""), "")))
+		s = line(ask(ansi.Truncate(what, room, ellipsis)), "")
+	}
+	if ansi.StringWidth(s) > m.width {
+		// the keys stay; the question gives way
+		room := max(1, m.width-ansi.StringWidth(line("", "")))
+		s = line(ansi.Truncate(ask(what), room, ellipsis), "")
+	}
+	return ansi.Truncate(s, m.width, "")
 }

@@ -30,31 +30,16 @@ type ViewState struct {
 	confirmation confirmation
 }
 
-// confirmation is the delete confirmation dialog, drawn over the current
-// view while open
+// confirmation is the delete confirmation: while it is open, the status
+// line asks about files and the rest of the view is dimmed
 type confirmation struct {
-	open     bool
-	state    ConfirmState
-	files    []File
-	yesInput string
+	open  bool
+	files []File
 }
-
-// ConfirmState represents the confirmation dialog state
-type ConfirmState string
-
-const (
-	ConfirmStateYesNo   ConfirmState = "yn"
-	ConfirmStateTypeYES ConfirmState = "yes"
-)
 
 // NewViewState creates a new ViewState with default values
 func NewViewState() *ViewState {
-	return &ViewState{
-		current: ListView,
-		confirmation: confirmation{
-			state: ConfirmStateYesNo,
-		},
-	}
+	return &ViewState{current: ListView}
 }
 
 // SetView changes the current view
@@ -62,55 +47,17 @@ func (v *ViewState) SetView(newView ViewType) {
 	v.current = newView
 }
 
-// OpenConfirm opens the confirmation dialog for files over the current view
-func (v *ViewState) OpenConfirm(state ConfirmState, files []File) {
-	v.confirmation.open = true
-	v.confirmation.state = state
-	v.confirmation.files = files
-	v.confirmation.yesInput = "" // reset input
+// OpenConfirm opens the confirmation for deleting files
+func (v *ViewState) OpenConfirm(files []File) {
+	v.confirmation = confirmation{open: true, files: files}
 }
 
-// CloseConfirm closes the confirmation dialog
+// CloseConfirm closes the confirmation
 func (v *ViewState) CloseConfirm() {
 	v.confirmation.open = false
 }
 
-// Confirming reports whether the confirmation dialog is open
+// Confirming reports whether the confirmation is open
 func (v *ViewState) Confirming() bool {
 	return v.confirmation.open
-}
-
-// UpdateYesInput updates the YES input state
-func (v *ViewState) UpdateYesInput(char string) {
-	switch len(v.confirmation.yesInput) {
-	case 0:
-		if char == "Y" {
-			v.confirmation.yesInput += char
-		}
-	case 1:
-		if char == "E" {
-			v.confirmation.yesInput += char
-		}
-	case 2:
-		if char == "S" {
-			v.confirmation.yesInput += char
-		}
-	}
-}
-
-// IsYesComplete checks if the complete "YES" has been entered
-func (v *ViewState) IsYesComplete() bool {
-	return v.confirmation.yesInput == "YES"
-}
-
-// ClearYesInput clears the YES input
-func (v *ViewState) ClearYesInput() {
-	v.confirmation.yesInput = ""
-}
-
-// BackspaceYesInput removes the last character from YES input
-func (v *ViewState) BackspaceYesInput() {
-	if len(v.confirmation.yesInput) > 0 {
-		v.confirmation.yesInput = v.confirmation.yesInput[:len(v.confirmation.yesInput)-1]
-	}
 }

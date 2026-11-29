@@ -560,14 +560,9 @@ func (m Model) views() []string {
 	return m.config.Views
 }
 
-// openDeleteConfirm opens the confirmation for deleting files. More than
-// one file asks to type YES.
+// openDeleteConfirm opens the confirmation for deleting files
 func (m *Model) openDeleteConfirm(files []File) {
-	state := ConfirmStateYesNo
-	if len(files) > 1 {
-		state = ConfirmStateTypeYES
-	}
-	m.state.OpenConfirm(state, files)
+	m.state.OpenConfirm(files)
 }
 
 // deleteConfirmed deletes the files the confirmation was opened for and
@@ -583,42 +578,10 @@ func (m *Model) deleteConfirmed() tea.Cmd {
 	return deletePermanentlyCmd(m, files...)
 }
 
-// updateConfirmView handles updates specific to the confirmation dialog
+// updateConfirmView handles keys while the confirmation is open: y deletes,
+// n or esc keeps the files, q quits, and any other key does nothing, so
+// that a key pressed by mistake does not close it
 func (m Model) updateConfirmView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	// Branch processing based on ConfirmState
-	if m.state.confirmation.state == ConfirmStateTypeYES {
-		return m.handleTypeYesConfirmation(msg)
-	} else {
-		return m.handleYesNoConfirmation(msg)
-	}
-}
-
-// Handle YES typing confirmation mode
-func (m Model) handleTypeYesConfirmation(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	switch msg.String() {
-	case "backspace":
-		m.state.BackspaceYesInput()
-	case "enter":
-		if m.state.IsYesComplete() {
-			// Execute deletion if complete YES has been entered
-			m.state.CloseConfirm()
-			return m, m.deleteConfirmed()
-		}
-	case "esc": // Cancel
-		m.state.CloseConfirm()
-		return m, nil
-	default:
-		// Character input processing
-		char := msg.String()
-		if len(char) == 1 {
-			m.state.UpdateYesInput(char)
-		}
-	}
-	return m, nil
-}
-
-// Handle standard Yes/No confirmation mode
-func (m Model) handleYesNoConfirmation(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keyMap.Confirm.Yes):
 		m.state.CloseConfirm()
@@ -632,7 +595,6 @@ func (m Model) handleYesNoConfirmation(msg tea.KeyPressMsg) (tea.Model, tea.Cmd)
 		m.state.SetView(Quitting)
 		return m, tea.Quit
 	}
-
 	return m, nil
 }
 

@@ -77,7 +77,6 @@ type Model struct {
 	help     help.Model
 	list     *fileList
 	viewport viewport.Model
-	styles   *styles.Styles
 	isDark   bool
 
 	// width and height are the columns and rows the UI takes
@@ -180,7 +179,6 @@ func NewModel(t trash.Trash, files []*trash.File, opts RenderOptions) Model {
 // setBackground styles the model for a dark or light terminal background
 func (m *Model) setBackground(isDark bool) {
 	m.isDark = isDark
-	m.styles = styles.New(m.palette, isDark)
 	m.help.Styles = helpStyles(m.palette, isDark)
 
 	prompt := lipgloss.NewStyle().Foreground(m.palette.FilterPrompt.Of(isDark)).Bold(true)

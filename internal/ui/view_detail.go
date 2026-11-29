@@ -15,11 +15,13 @@ const paneInfoRows = 5
 
 // detailView is the preview of the file on the cursor, opened over the
 // whole of the UI: the header, the pane, and the status and the key help
-// at the bottom.
+// at the bottom. While the confirmation is open, all but the status line
+// is dimmed: the detail view has no rows to mark, and the status line
+// says what is deleted.
 func (m Model) detailView() string {
-	lines := []string{m.headerLine()}
-	lines = append(lines, m.pane(m.detailFile, m.width, m.paneHeight()))
-	lines = append(lines, m.statusLine(), m.helpView())
+	lines := []string{m.dimWhileConfirming(m.headerLine())}
+	lines = append(lines, m.dimWhileConfirming(m.pane(m.detailFile, m.width, m.paneHeight())))
+	lines = append(lines, m.statusLine(), m.dimWhileConfirming(m.helpView()))
 	return strings.Join(lines, "\n")
 }
 

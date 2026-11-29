@@ -54,7 +54,6 @@ func newTestModel() Model {
 		sizes:     map[string]int64{},
 		reading:   map[string]bool{},
 		origins:   map[string]origin{},
-		styles:    styles.New(styles.NewPalette(cfg.UI), true),
 		help:      help.New(),
 	}
 }
@@ -261,30 +260,29 @@ func TestUpdate_DetailView_Quit(t *testing.T) {
 	}
 }
 
-func TestUpdate_ConfirmView_YesNo_No(t *testing.T) {
-	m := newTestModel()
-	// Reset global selection manager for test isolation
-	m.selection = &SelectionManager{items: []File{}}
+func TestUpdate_ConfirmView_Keep(t *testing.T) {
+	for _, k := range []tea.KeyPressMsg{{Code: 'n', Text: "n"}, {Code: 'N', Text: "N"}, {Code: tea.KeyEscape}} {
+		m := newTestModel()
+		m.selection = &SelectionManager{items: []File{}}
+		m.state.OpenConfirm([]File{{File: &trash.File{Name: "a.txt"}}})
 
-	m.state.OpenConfirm(ConfirmStateYesNo, []File{})
-
-	msg := tea.KeyPressMsg{Code: 'n', Text: "n"}
-	updated, _ := m.Update(msg)
-	model := asModel(t, updated)
-
-	if model.state.Confirming() {
-		t.Error("should have closed the confirmation after pressing 'n'")
+		updated, cmd := m.Update(k)
+		model := asModel(t, updated)
+		if model.state.Confirming() {
+			t.Errorf("%s did not close the confirmation", k)
+		}
+		if cmd != nil {
+			t.Errorf("%s returned a command", k)
+		}
 	}
 }
 
-func TestUpdate_ConfirmView_YesNo_Quit(t *testing.T) {
+func TestUpdate_ConfirmView_Quit(t *testing.T) {
 	m := newTestModel()
 	m.selection = &SelectionManager{items: []File{}}
+	m.state.OpenConfirm([]File{{File: &trash.File{Name: "a.txt"}}})
 
-	m.state.OpenConfirm(ConfirmStateYesNo, []File{})
-
-	msg := tea.KeyPressMsg{Code: 'q', Text: "q"}
-	updated, cmd := m.Update(msg)
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	model := asModel(t, updated)
 
 	if model.state.current != Quitting {
@@ -295,43 +293,22 @@ func TestUpdate_ConfirmView_YesNo_Quit(t *testing.T) {
 	}
 }
 
-func TestUpdate_ConfirmView_TypeYES_Backspace(t *testing.T) {
+// A key pressed by mistake does not close the confirmation, so that
+// nothing looks deleted that is not
+func TestUpdate_ConfirmView_OtherKeysDoNothing(t *testing.T) {
 	m := newTestModel()
 	m.selection = &SelectionManager{items: []File{}}
+	m.state.OpenConfirm([]File{{File: &trash.File{Name: "a.txt"}}})
 
-	m.state.OpenConfirm(ConfirmStateTypeYES, []File{})
-
-	// Type "Y"
-	msg := tea.KeyPressMsg{Code: 'Y', Text: "Y"}
-	updated, _ := m.Update(msg)
-	m = asModel(t, updated)
-
-	if m.state.confirmation.yesInput != "Y" {
-		t.Errorf("yesInput = %q, want %q", m.state.confirmation.yesInput, "Y")
-	}
-
-	// Backspace
-	msg = tea.KeyPressMsg{Code: tea.KeyBackspace}
-	updated, _ = m.Update(msg)
-	m = asModel(t, updated)
-
-	if m.state.confirmation.yesInput != "" {
-		t.Errorf("yesInput = %q, want empty after backspace", m.state.confirmation.yesInput)
-	}
-}
-
-func TestUpdate_ConfirmView_TypeYES_Esc(t *testing.T) {
-	m := newTestModel()
-	m.selection = &SelectionManager{items: []File{}}
-
-	m.state.OpenConfirm(ConfirmStateTypeYES, []File{})
-
-	msg := tea.KeyPressMsg{Code: tea.KeyEscape}
-	updated, _ := m.Update(msg)
-	model := asModel(t, updated)
-
-	if model.state.Confirming() {
-		t.Error("esc should close the confirmation")
+	for _, k := range []tea.KeyPressMsg{{Code: 'j', Text: "j"}, {Code: 'D', Text: "D"}, {Code: tea.KeyEnter}, {Code: tea.KeyTab}, {Code: 'Y', Text: "E"}} {
+		updated, cmd := m.Update(k)
+		m = asModel(t, updated)
+		if !m.state.Confirming() {
+			t.Fatalf("%s closed the confirmation", k)
+		}
+		if cmd != nil {
+			t.Errorf("%s returned a command", k)
+		}
 	}
 }
 
@@ -604,9 +581,6 @@ func TestUpdate_DetailView_DeleteConfirmsDetailFile(t *testing.T) {
 	if got := model.state.confirmation.files; len(got) != 1 || got[0] != file {
 		t.Errorf("confirmation files = %v, want [detail.txt]", got)
 	}
-	if model.state.confirmation.state != ConfirmStateYesNo {
-		t.Errorf("confirmation state = %v, want %v", model.state.confirmation.state, ConfirmStateYesNo)
-	}
 }
 
 func TestUpdate_DetailView_DeleteConfirmsSelection(t *testing.T) {
@@ -623,9 +597,6 @@ func TestUpdate_DetailView_DeleteConfirmsSelection(t *testing.T) {
 
 	if got := model.state.confirmation.files; len(got) != 2 || got[0] != f1 || got[1] != f2 {
 		t.Errorf("confirmation files = %v, want [a.txt b.txt]", got)
-	}
-	if model.state.confirmation.state != ConfirmStateTypeYES {
-		t.Errorf("confirmation state = %v, want %v", model.state.confirmation.state, ConfirmStateTypeYES)
 	}
 }
 
@@ -656,7 +627,8 @@ func TestUpdate_ConfirmView_DeletesConfirmedFiles(t *testing.T) {
 	}
 }
 
-func TestUpdate_ConfirmView_TypeYES_DeletesConfirmedFiles(t *testing.T) {
+// More than one file is deleted with y alone, as one is
+func TestUpdate_ConfirmView_DeletesManyWithY(t *testing.T) {
 	m := newTestModel()
 	rec := &removeRecorder{}
 	m.trash = rec
@@ -670,11 +642,7 @@ func TestUpdate_ConfirmView_TypeYES_DeletesConfirmedFiles(t *testing.T) {
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'D', Text: "D"})
 	m = asModel(t, updated)
-	for _, r := range "YES" {
-		updated, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
-		m = asModel(t, updated)
-	}
-	updated, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
 	model := asModel(t, updated)
 
 	if cmd == nil {
@@ -706,9 +674,8 @@ func TestUpdate_ListView_DeleteSelectionWithoutCursor(t *testing.T) {
 	}
 }
 
-// Deleting from the detail view with files selected used to keep the yes/no
-// state, so pressing Y deleted the file on the cursor instead of the
-// selection the dialog was opened for.
+// Deleting from the detail view with files selected deletes the selection
+// the confirmation was opened for, not the file on the cursor.
 func TestUpdate_DetailView_DeleteRemovesSelectionNotCursor(t *testing.T) {
 	m := newTestModel()
 	rec := &removeRecorder{}
@@ -724,19 +691,7 @@ func TestUpdate_DetailView_DeleteRemovesSelectionNotCursor(t *testing.T) {
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'D', Text: "D"})
 	m = asModel(t, updated)
-	var cmd tea.Cmd
-	for _, msg := range []tea.KeyPressMsg{
-		{Code: 'Y', Text: "Y"},
-		{Code: 'E', Text: "E"},
-		{Code: 'S', Text: "S"},
-		{Code: tea.KeyEnter},
-	} {
-		if cmd != nil {
-			break
-		}
-		updated, cmd = m.Update(msg)
-		m = asModel(t, updated)
-	}
+	_, cmd := m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
 
 	if cmd == nil {
 		t.Fatal("should return the delete cmd")
