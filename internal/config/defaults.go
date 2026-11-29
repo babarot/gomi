@@ -27,9 +27,13 @@ func NewDefaultConfig() *Config {
 					{Path: "$HOME/.gomi", Recursive: true},
 					// Critical system directories
 					{Path: "/", Recursive: true},
-					{Path: "/etc", Recursive: true},
+					// The contents of /etc and /var are edited and cleaned up
+					// by hand, so only the directories themselves are
+					// protected. Refusing their contents makes people use
+					// rm instead, with nothing to restore from.
+					{Path: "/etc", Recursive: false},
 					{Path: "/usr", Recursive: true},
-					{Path: "/var", Recursive: true},
+					{Path: "/var", Recursive: false},
 					{Path: "/bin", Recursive: true},
 					{Path: "/sbin", Recursive: true},
 					{Path: "/lib", Recursive: true},

@@ -185,8 +185,10 @@ func (c *CLI) isForbiddenPath(path string) bool {
 // The contents of tempDir ($TMPDIR) are allowed even when a forbidden path
 // contains tempDir. The per-user temporary directory on macOS lives under
 // /var/folders, and forbidding "/var" is meant to protect the system, not
-// the files that mktemp creates. tempDir itself stays forbidden, and so do
-// forbidden paths inside it.
+// the files that mktemp creates. tempDir itself stays forbidden when a
+// forbidden path contains it, even one that is not recursive, since
+// programs expect it to exist. Forbidden paths inside tempDir stay
+// forbidden too.
 func isForbidden(path string, forbiddenPaths []config.ForbiddenPath, tempDir string) bool {
 	targets := targetForms(path)
 	var temps []string
@@ -198,6 +200,10 @@ func isForbidden(path string, forbiddenPaths []config.ForbiddenPath, tempDir str
 		// Expand forbidden path with environment variables
 		forbidden := dirForms(os.ExpandEnv(entry.Path))
 
+		if anyWithin(targets, temps, true, false) && anyWithin(temps, forbidden, false, true) {
+			// tempDir itself, inside a forbidden path
+			return true
+		}
 		if !anyWithin(targets, forbidden, true, entry.Recursive) {
 			continue
 		}

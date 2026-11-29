@@ -34,13 +34,20 @@ func TestNewDefaultConfig(t *testing.T) {
 	}
 
 	// Forbidden paths must include critical system dirs
+	// path -> recursive
 	forbiddenSet := make(map[string]bool)
 	for _, p := range cfg.Core.Trash.ForbiddenPaths {
-		forbiddenSet[p.Path] = true
+		forbiddenSet[p.Path] = p.Recursive
 	}
 	for _, p := range []string{"/", "/etc", "/usr", "/var", "/bin", "/sbin"} {
-		if !forbiddenSet[p] {
+		if _, ok := forbiddenSet[p]; !ok {
 			t.Errorf("ForbiddenPaths missing critical path %q", p)
+		}
+	}
+	// Only the directories themselves are protected for /etc and /var
+	for p, want := range map[string]bool{"/etc": false, "/var": false, "/usr": true, "/bin": true, "/sbin": true} {
+		if got := forbiddenSet[p]; got != want {
+			t.Errorf("ForbiddenPaths %q Recursive = %v, want %v", p, got, want)
 		}
 	}
 
