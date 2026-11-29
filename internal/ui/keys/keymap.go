@@ -119,7 +119,7 @@ func NewKeyMap(cfg KeyMapConfig) *KeyMap {
 		),
 		Sort: key.NewBinding(
 			key.WithKeys("s"),
-			key.WithHelp("s", "sort (picker)"),
+			key.WithHelp("s", "sort"),
 		),
 		Open: key.NewBinding(
 			key.WithKeys("l", "right"),
@@ -305,6 +305,20 @@ func (k KeyMap) AsFilterKeyMap(picker bool) KeyMap {
 		key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", esc)),
 		key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "complete")),
 		key.NewBinding(key.WithKeys("up", "down"), key.WithHelp("↑/↓", "move")),
+	}
+	newMap := k
+	newMap.shortHelp = func() []key.Binding { return bindings }
+	newMap.fullHelp = func() [][]key.Binding { return [][]key.Binding{bindings} }
+	return newMap
+}
+
+// AsSortKeyMap returns a KeyMap that shows the keys of the sort menu
+func (k KeyMap) AsSortKeyMap() KeyMap {
+	bindings := []key.Binding{
+		key.NewBinding(key.WithKeys("left", "right"), key.WithHelp("←/→", "move")),
+		key.NewBinding(key.WithKeys("1", "2", "3", "4", "5"), key.WithHelp("1-5", "choose")),
+		key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "set")),
+		key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "close")),
 	}
 	newMap := k
 	newMap.shortHelp = func() []key.Binding { return bindings }

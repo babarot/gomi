@@ -194,8 +194,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case sizeLoadedMsg:
-		// a size may reorder the picker's rows by size; the cursor stays on
-		// the file it was on
+		// a size may reorder the rows by size; the cursor stays on the file
+		// it was on
 		on := m.list.cursorKey(now())
 		delete(m.reading, sizeKey(msg.path))
 		m.sizes[msg.path] = msg.size
@@ -315,7 +315,7 @@ func (m Model) updateListView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keyMap.List.View):
 		return m.switchView()
 
-	case m.list.view == viewPicker && key.Matches(msg, m.keyMap.List.Sort):
+	case key.Matches(msg, m.keyMap.List.Sort):
 		m.sortMenu = true
 		m.sortSel = m.list.sort
 		return m, nil
@@ -599,8 +599,9 @@ func (m Model) updateConfirmView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// updateSortMenu handles keys while the sort menu is open: the arrows or
-// j k move, a number or enter chooses, esc, s or q closes it
+// updateSortMenu handles keys while the sort menu is open on the status
+// line: the arrows, h l or j k move, a number or enter chooses, esc, s or q
+// closes it
 func (m Model) updateSortMenu(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	t := now()
 	choose := func(i int) {
@@ -609,9 +610,9 @@ func (m Model) updateSortMenu(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.list.toStart(t)
 	}
 	switch s := msg.String(); {
-	case s == "up" || s == "k":
+	case s == "up" || s == "k" || s == "left" || s == "h":
 		m.sortSel = (m.sortSel + len(sortOrders) - 1) % len(sortOrders)
-	case s == "down" || s == "j":
+	case s == "down" || s == "j" || s == "right" || s == "l":
 		m.sortSel = (m.sortSel + 1) % len(sortOrders)
 	case s == "enter":
 		choose(m.sortSel)

@@ -58,10 +58,7 @@ func (m Model) keyGroups() []keyGroup {
 	if m.keyMap.List.Delete != nil {
 		files.binds = append(files.binds, *m.keyMap.List.Delete)
 	}
-	views := keyGroup{"Views", []key.Binding{m.keyMap.List.View, keys.DefaultKeyMapListFilter, m.keyMap.List.Scope}}
-	if m.list.view == viewPicker {
-		views.binds = append(views.binds, m.keyMap.List.Sort)
-	}
+	views := keyGroup{"Views", []key.Binding{m.keyMap.List.View, keys.DefaultKeyMapListFilter, m.keyMap.List.Scope, m.keyMap.List.Sort}}
 	preview := keyGroup{"Preview", []key.Binding{
 		m.keyMap.Detail.PreviewUp, m.keyMap.Detail.PreviewDown,
 		m.keyMap.Detail.HalfPageUp, m.keyMap.Detail.HalfPageDown,

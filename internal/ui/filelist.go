@@ -19,11 +19,13 @@ const (
 	viewPicker  = "picker"  // one row a file, best match of the filter first
 )
 
-// sortOrder is an order the picker lays the files out in when the filter
-// is empty
+// sortOrder is an order s lays the files out in: in recent under each day,
+// in places and batches the folds and the files in each, and in the picker
+// while the filter has no words. short is its name in the header and the
+// menu.
 type sortOrder struct {
-	name string
-	less func(a, b File) bool
+	name, short string
+	less        func(a, b File) bool
 }
 
 // sortBySize is the order by size in sortOrders
@@ -31,11 +33,66 @@ const sortBySize = 3
 
 // sortOrders are the orders s chooses from, newest first by default
 var sortOrders = []sortOrder{
-	{"Deleted, newest first", func(a, b File) bool { return a.DeletedAt.After(b.DeletedAt) }},
-	{"Deleted, oldest first", func(a, b File) bool { return a.DeletedAt.Before(b.DeletedAt) }},
-	{"Name", func(a, b File) bool { return strings.ToLower(a.Name) < strings.ToLower(b.Name) }},
-	{"Size, largest first", func(a, b File) bool { return a.Size > b.Size }},
-	{"Deleted from", func(a, b File) bool { return filepath.Dir(a.OriginalPath) < filepath.Dir(b.OriginalPath) }},
+	{"Deleted, newest first", "newest", func(a, b File) bool { return a.DeletedAt.After(b.DeletedAt) }},
+	{"Deleted, oldest first", "oldest", func(a, b File) bool { return a.DeletedAt.Before(b.DeletedAt) }},
+	{"Name", "name", func(a, b File) bool { return strings.ToLower(a.Name) < strings.ToLower(b.Name) }},
+	{"Size, largest first", "size", func(a, b File) bool { return a.Size > b.Size }},
+	{"Deleted from", "from", func(a, b File) bool { return filepath.Dir(a.OriginalPath) < filepath.Dir(b.OriginalPath) }},
+}
+
+// sizeKey is f's size for the order by size: -1 while it is not known, so
+// that it goes last
+func (l fileList) sizeKey(f File) int64 {
+	if l.sizeOf != nil {
+		if n, ok := l.sizeOf(f); ok {
+			return n
+		}
+		return -1
+	}
+	return f.Size
+}
+
+// sortFiles puts files in the chosen order, keeping the order they came in
+// (newest first) where it does not tell them apart
+func (l fileList) sortFiles(files []File) {
+	if l.sort == 0 {
+		return
+	}
+	less := sortOrders[l.sort].less
+	if l.sort == sortBySize {
+		less = func(a, b File) bool { return l.sizeKey(a) > l.sizeKey(b) }
+	}
+	slices.SortStableFunc(files, func(a, b File) int {
+		switch {
+		case less(a, b):
+			return -1
+		case less(b, a):
+			return 1
+		}
+		return 0
+	})
+}
+
+// newest and oldest are when the newest and the oldest of files were
+// deleted, whatever order they are in
+func newest(files []File) time.Time {
+	t := files[0].DeletedAt
+	for _, f := range files[1:] {
+		if f.DeletedAt.After(t) {
+			t = f.DeletedAt
+		}
+	}
+	return t
+}
+
+func oldest(files []File) time.Time {
+	t := files[0].DeletedAt
+	for _, f := range files[1:] {
+		if f.DeletedAt.Before(t) {
+			t = f.DeletedAt
+		}
+	}
+	return t
 }
 
 // fileList is the list of files the TUI shows, newest first, laid out by
@@ -288,11 +345,15 @@ func (l fileList) foldRows() []row {
 			g.files = append(g.files, f)
 		}
 	}
+	folds = slices.DeleteFunc(folds, func(g *fold) bool { return len(g.files) == 0 })
+	if l.sort != 0 {
+		for _, g := range folds {
+			l.sortFiles(g.files)
+		}
+		slices.SortStableFunc(folds, func(a, b *fold) int { return l.cmpFolds(a.key, a.files, b.key, b.files) })
+	}
 	var rows []row
 	for _, g := range folds {
-		if len(g.files) == 0 {
-			continue
-		}
 		open := l.open[foldKey(l.view, g.key)] || l.query() != ""
 		rows = append(rows, row{kind: rowFold, key: g.key, files: g.files, total: g.total, open: open})
 		if !open {
@@ -303,6 +364,47 @@ func (l fileList) foldRows() []row {
 		}
 	}
 	return rows
+}
+
+// cmpFolds orders two folds, their keys and the files of each the filter
+// keeps, by the chosen order: by their newest or oldest file, by the
+// directory (places) or the first name (batches), by the size of their
+// files together, a fold with none sized yet last, or by the directory
+// they were deleted from. The files are in the chosen order already.
+func (l fileList) cmpFolds(ka string, a []File, kb string, b []File) int {
+	switch l.sort {
+	case 1:
+		return oldest(a).Compare(oldest(b))
+	case 2:
+		if l.view == viewPlaces {
+			return strings.Compare(strings.ToLower(ka), strings.ToLower(kb))
+		}
+		return strings.Compare(strings.ToLower(a[0].Name), strings.ToLower(b[0].Name))
+	case sortBySize:
+		size := func(files []File) int64 {
+			total, known := int64(0), false
+			for _, f := range files {
+				if n := l.sizeKey(f); n >= 0 {
+					total, known = total+n, true
+				}
+			}
+			if !known {
+				return -1
+			}
+			return total
+		}
+		sa, sb := size(a), size(b)
+		switch {
+		case sa > sb:
+			return -1
+		case sa < sb:
+			return 1
+		}
+		return 0
+	case 4:
+		return strings.Compare(filepath.Dir(a[0].OriginalPath), filepath.Dir(b[0].OriginalPath))
+	}
+	return newest(b).Compare(newest(a))
 }
 
 // toggle opens or closes the fold the cursor is on, or closes the one the
@@ -322,34 +424,30 @@ func (l *fileList) toggle(open bool, now time.Time) {
 	}
 }
 
-// dayRows lays out recent: the files under their days.
+// dayRows lays out recent: the files under their days, newest day first,
+// in the chosen order under each. The files one run deleted are joined
+// where they are next to each other.
 func (l fileList) dayRows(now time.Time) []row {
-	files := l.shown()
-	var rows []row
+	var days [][]File
 	day := ""
-	for i, f := range files {
-		d := dayLabel(f.DeletedAt, now)
-		if d != day {
-			rows = append(rows, row{kind: rowDay, day: d})
+	for _, f := range l.shown() {
+		if d := dayLabel(f.DeletedAt, now); d != day || len(days) == 0 {
+			days = append(days, nil)
 			day = d
 		}
-		h := &rows[len(rows)-1-countFileRowsSince(rows)]
-		h.files = append(h.files, f)
-
-		first := i == 0 || !sameRun(files[i-1], f) || dayLabel(files[i-1].DeletedAt, now) != d
-		last := i == len(files)-1 || !sameRun(files[i+1], f) || dayLabel(files[i+1].DeletedAt, now) != d
-		rows = append(rows, row{kind: rowFile, file: f, first: first, last: last, batch: !first || !last})
+		days[len(days)-1] = append(days[len(days)-1], f)
+	}
+	var rows []row
+	for _, files := range days {
+		l.sortFiles(files)
+		rows = append(rows, row{kind: rowDay, day: dayLabel(files[0].DeletedAt, now), files: files})
+		for i, f := range files {
+			first := i == 0 || !sameRun(files[i-1], f)
+			last := i == len(files)-1 || !sameRun(files[i+1], f)
+			rows = append(rows, row{kind: rowFile, file: f, first: first, last: last, batch: !first || !last})
+		}
 	}
 	return rows
-}
-
-// countFileRowsSince counts the file rows after the last day heading
-func countFileRowsSince(rows []row) int {
-	n := 0
-	for i := len(rows) - 1; i >= 0 && rows[i].kind == rowFile; i-- {
-		n++
-	}
-	return n
 }
 
 // sameRun reports whether a and b were removed by one run of gomi. Files
@@ -495,26 +593,7 @@ func (l fileList) pickRows() []row {
 	files := l.shown()
 	q := l.parsed().Text()
 	if q == "" {
-		less := sortOrders[l.sort].less
-		if l.sort == sortBySize && l.sizeOf != nil {
-			// sizes not known yet go last
-			size := func(f File) int64 {
-				if n, ok := l.sizeOf(f); ok {
-					return n
-				}
-				return -1
-			}
-			less = func(a, b File) bool { return size(a) > size(b) }
-		}
-		slices.SortStableFunc(files, func(a, b File) int {
-			switch {
-			case less(a, b):
-				return -1
-			case less(b, a):
-				return 1
-			}
-			return 0
-		})
+		l.sortFiles(files)
 	} else {
 		slices.SortStableFunc(files, func(a, b File) int {
 			sa, _ := pickScore(a, q)

@@ -88,7 +88,8 @@ This opens the trash under the prompt, using the rows below it (see `ui.height`)
   - `recent`: the files by the day they were deleted, the files deleted by one command drawn together
   - `places`: the files by the directory they were deleted from; `l` and `h` open and close a directory
   - `batches`: the files by the command that deleted them; `l` and `h` open and close a batch
-  - `picker`: one row a file, typing to find it as in fzf; `esc` hands the keys to the list, where `space` selects and `s` chooses the order
+  - `picker`: one row a file, typing to find it as in fzf; `esc` hands the keys to the list, where `space` selects
+- `s` chooses the order on the status line: newest or oldest first, by name, largest first, or by where a file was deleted from. `recent` keeps its days and orders the files under each; `places` and `batches` order the folds and the files in them; the picker orders the files while the filter has no words. The header says the order when it is not newest first.
 - `?` shows every key.
 - A click puts the cursor on a file, a click on `view:` in the header goes to the next view as `v` does, and the wheel moves the cursor in the list and scrolls the preview under the pointer. This works while typing in the filter too, keeping what was typed. Dragging the edge of the preview beside the list resizes it, and a double click on the edge puts it back; the size is kept for the next launch in `$XDG_STATE_HOME/gomi/state.json` (`~/.local/state/gomi/state.json`). Restoring and deleting stay on keys. While gomi takes the mouse, hold Shift (Option in some terminals) to select text on the screen.
 

@@ -46,7 +46,7 @@ export function update(m, k, W, H) {
       m.status = m.scoped ? 'Files deleted in ' + env.cwd : 'Every file in the trash';
       break;
     }
-    case 's': if (m.view === 'picker') { m.overlay = 'sort'; m.sortSel = m.sort; } break;
+    case 's': m.overlay = 'sort'; m.sortSel = m.sort; break;
     case '?': m.overlay = 'help'; break;
     case 'Escape': if (m.filter) m.filter = ''; else m.sel.clear(); break;
     case 'q': return { quit: 'bye!' };
@@ -56,8 +56,8 @@ export function update(m, k, W, H) {
 
 function sortKey(m, k) {
   if (k === 'Escape' || k === 's') m.overlay = null;
-  else if (k === 'j' || k === 'ArrowDown') m.sortSel = Math.min(SORTS.length - 1, m.sortSel + 1);
-  else if (k === 'k' || k === 'ArrowUp') m.sortSel = Math.max(0, m.sortSel - 1);
+  else if (['j', 'l', 'ArrowDown', 'ArrowRight'].includes(k)) m.sortSel = (m.sortSel + 1) % SORTS.length;
+  else if (['k', 'h', 'ArrowUp', 'ArrowLeft'].includes(k)) m.sortSel = (m.sortSel + SORTS.length - 1) % SORTS.length;
   else if (/^[1-5]$/.test(k)) { m.sort = +k - 1; m.overlay = null; m.cursor = 0; }
   else if (k === 'Enter') { m.sort = m.sortSel; m.overlay = null; m.cursor = 0; }
   return null;

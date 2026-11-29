@@ -1,6 +1,7 @@
 // The preview pane: of a file, or of a fold (view_detail.go).
 import { env } from './env.js';
 import { ELL, sw, truncate, spaces, padR, shortPath, width, cutSegs, ellipsize, fg } from './text.js';
+import { newest as newestOf, oldest as oldestOf } from './list.js';
 import { hhmm, ymdhm, relTime, compactBytes } from './time.js';
 import { previewOf } from './preview.js';
 import { sizeOf } from './view_list.js';
@@ -61,12 +62,12 @@ export function foldPane(m, r, w, h) {
   const P = env.P, B = fg(P.Border);
   const inner = Math.max(0, w - 4);
   const row = segs => frameRow(ellipsize(segs, inner), inner);
-  const title = m.view === 'places' ? shortPath(r.key, Math.max(0, w - 8)) : 'rm at ' + ymdhm(r.files[0].at);
+  const title = m.view === 'places' ? shortPath(r.key, Math.max(0, w - 8)) : 'rm at ' + ymdhm(newestOf(r.files));
   const top = [['╭─ ', B], [title, { fg: P.Name, b: true }], [' ', {}]];
   const lines = [[...top, ['─'.repeat(Math.max(0, w - 1 - width(top))) + '╮', B]]];
   const count = r.files.length < r.total ? r.files.length + ' of ' + r.total : String(r.files.length);
   lines.push(row([label('Files'), [count, fg(P.Name)], ['  ' + sizeOf(r.files), fg(P.Description)]]));
-  const newest = r.files[0].at, oldest = r.files[r.files.length - 1].at;
+  const newest = newestOf(r.files), oldest = oldestOf(r.files);
   let when = ymdhm(newest);
   if (ymdhm(oldest) !== when) {
     when = ymdhm(oldest) + ' – ' + hhmm(newest);

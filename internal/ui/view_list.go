@@ -126,6 +126,9 @@ func (m Model) headerLine() string {
 		where := shortPath(m.displayPath(m.list.cwd), max(8, m.width/3))
 		right = m.fg(m.palette.FilterPrompt).Render("in "+where) + m.fg(m.palette.Description).Render(" · ") + right
 	}
+	if m.list.sort != 0 {
+		right = m.fg(m.palette.Description).Render("sort: "+sortOrders[m.list.sort].short+" · ") + right
+	}
 	if n := len(m.selection.items); n > 0 {
 		right = m.fg(m.palette.Selected).Render(fmt.Sprintf("%d selected", n)) + m.fg(m.palette.Description).Render(" · ") + right
 	}
@@ -267,7 +270,7 @@ func (m Model) foldLine(r row, onCursor bool, w int) string {
 	}
 	right := count + " · " + m.sizeOfFiles(r.files)
 	if m.list.view == viewPlaces {
-		right += "  " + fmt.Sprintf("%*s", agoWidth, shortAgo(r.files[0].DeletedAt))
+		right += "  " + fmt.Sprintf("%*s", agoWidth, shortAgo(newest(r.files)))
 	}
 	room := max(0, w-6-ansi.StringWidth(right)-2)
 
@@ -287,7 +290,7 @@ func (m Model) foldLine(r row, onCursor bool, w int) string {
 // runLabel is a run in batches: when it ran, and "rm" with what it
 // removed, and the directory it removed them from when there is one
 func (m Model) runLabel(r row, room int, on func(lipgloss.Style) lipgloss.Style) string {
-	t := r.files[0].DeletedAt.In(now().Location())
+	t := newest(r.files).In(now().Location())
 	when := t.Format("15:04")
 	if dayLabel(t, now()) != "Today" {
 		when = t.Format("Jan 2 15:04")
@@ -620,6 +623,9 @@ func (m Model) statusLine() string {
 	if m.state.Confirming() {
 		return m.confirmLine()
 	}
+	if m.sortMenu {
+		return m.sortLine()
+	}
 	if m.status == "" {
 		return ""
 	}
@@ -632,6 +638,8 @@ func (m Model) helpView() string {
 	switch {
 	case m.state.current == DetailView:
 		keyMap = m.keyMap.AsDetailKeyMap()
+	case m.sortMenu:
+		keyMap = m.keyMap.AsSortKeyMap()
 	case m.list.filtering:
 		keyMap = m.keyMap.AsFilterKeyMap(m.list.view == viewPicker)
 	}
@@ -640,25 +648,22 @@ func (m Model) helpView() string {
 	return ansi.Truncate(lipgloss.NewStyle().PaddingLeft(2).Render(m.help.View(keyMap)), m.width, ellipsis)
 }
 
-// sortMenuView is the picker's sort menu: the orders, numbered, the one in
-// use checked and the one under the cursor on the cursor's background
-func (m Model) sortMenuView() string {
-	var lines []string
+// sortLine is the status line while the sort menu is open: the orders,
+// numbered, the one in use checked and the one under the cursor on the
+// cursor's background
+func (m Model) sortLine() string {
+	var b strings.Builder
+	b.WriteString("  " + m.fg(m.palette.Heading).Bold(true).Render("sort") + " ")
 	for i, o := range sortOrders {
 		on := m.rowStyle(i == m.sortSel)
-		check := " "
+		name := on(m.fg(m.palette.Name)).Render(" " + o.short)
 		if i == m.list.sort {
-			check = "✓"
+			name = on(m.fg(m.palette.Selected)).Render(" " + o.short + " ✓")
 		}
-		line := on(m.fg(m.palette.Cursor)).Bold(true).Render(fmt.Sprintf(" %d ", i+1)) +
-			on(m.fg(m.palette.Name)).Render(fmt.Sprintf("%-24s", o.name)) +
-			on(m.fg(m.palette.Selected)).Render(check+" ")
-		lines = append(lines, line)
+		b.WriteString(on(lipgloss.NewStyle()).Render(" ") + on(m.fg(m.palette.Cursor)).Bold(true).Render(fmt.Sprintf("%d", i+1)) +
+			name + on(lipgloss.NewStyle()).Render(" "))
 	}
-	return lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(m.palette.Cursor.Of(m.isDark)).
-		Render(m.fg(m.palette.Heading).Bold(true).Render(" Sort") + "\n" + strings.Join(lines, "\n"))
+	return ansi.Truncate(b.String(), m.width, "")
 }
 
 // agoWidth is the widest shortAgo: "23h ago"
