@@ -67,7 +67,7 @@ const cases = [
   { name: 'view-places-close', view: 'places', keys: ['h', 'j', 'l'] },
   { name: 'view-batches', view: 'batches', keys: ['j', 'j', 'j', 'l', 'j'] },
   { name: 'view-switch', keys: ['j', 'v'] },
-  { name: 'view-fold-select', view: 'places', keys: ['tab'] },
+  { name: 'view-fold-select', view: 'places', keys: ['space'] },
   { name: 'view-fold-preview', width: 120, view: 'batches', keys: ['j', 'j', 'j'] },
   { name: 'picker', view: 'picker' },
   { name: 'picker-typing', view: 'picker', keys: ['n', 't', 's'] },
@@ -83,26 +83,27 @@ const cases = [
   { name: 'scope-places', cwd: '/home/user/docs', view: 'places' },
   { name: 'scope-nothing-here', cwd: '/home/user/projects/gomi', keys: ['/', 'z', 'z', 'z'] },
   { name: 'help-overlay', keys: ['?'] },
-  { name: 'help-overlay-detail', width: 120, keys: ['space', '?'] },
+  { name: 'help-overlay-detail', width: 120, keys: ['detail', '?'] },
   { name: 'list-end', keys: ['G'] },
-  { name: 'list-selected', keys: ['tab', 'tab'] },
-  { name: 'list-selected-cursor', keys: ['tab', 'tab', 'shift+tab'] },
+  { name: 'list-selected', keys: ['space', 'space'] },
   { name: 'list-filter-empty', keys: ['/'] },
   { name: 'list-filter-typing', keys: ['/', 'r', 'e'] },
   { name: 'list-filter-applied', keys: ['/', 'r', 'e', 'enter'] },
   { name: 'list-help', keys: ['?'] },
-  { name: 'detail-text', keys: ['space'] },
-  { name: 'detail-dir', keys: ['down', 'space'] },
-  { name: 'detail-binary', keys: ['down', 'down', 'space'] },
-  { name: 'detail-scroll', keys: ['down', 'down', 'down', 'space', 'd'] },
-  { name: 'detail-selected', keys: ['tab', 'up', 'space'] },
-  { name: 'detail-help', keys: ['space', '?'] },
-  { name: 'detail-taken', keys: ['down', 'down', 'down', 'down', 'down', 'space'] },
+  { name: 'detail-text', keys: ['detail'] },
+  { name: 'detail-dir', keys: ['down', 'detail'] },
+  { name: 'detail-binary', keys: ['down', 'down', 'detail'] },
+  { name: 'detail-scroll', keys: ['down', 'down', 'down', 'detail', 'd'] },
+  { name: 'detail-selected', keys: ['space', 'up', 'detail'] },
+  { name: 'detail-help', keys: ['detail', '?'] },
+  { name: 'detail-taken', keys: ['down', 'down', 'down', 'down', 'down', 'detail'] },
   { name: 'view-places-marks', width: 120, view: 'places', keys: ['G'] },
 ];
 
 // key names of golden_test.go as the terminal takes them
 const KEY = { down: 'ArrowDown', up: 'ArrowUp', right: 'ArrowRight', space: ' ', enter: 'Enter', esc: 'Escape', tab: 'Tab', 'shift+tab': 'BackTab', backspace: 'Backspace' };
+// "detail" is not a key: no key opens the detail view for now, so the
+// golden cases open it at that place among the keys
 
 // screen is what a case draws, as text
 function screen(c) {
@@ -114,7 +115,10 @@ function screen(c) {
   // the TUI alone, without the shell above it
   term.size(c.width || 80, 30, 30);
   term.run();
-  for (const k of c.keys || []) term.key(KEY[k] || k);
+  for (const k of c.keys || []) {
+    if (k === 'detail') term.openDetail();
+    else term.key(KEY[k] || k);
+  }
   return term.text();
 }
 

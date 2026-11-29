@@ -172,8 +172,23 @@ func (d *driver) send(msg tea.Msg) {
 	_ = d.m.View()
 }
 
+// keys presses the named keys. "detail" is not a key: no key opens the
+// detail view for now, so there it is opened on the file under the cursor,
+// as space used to.
 func (d *driver) keys(names ...string) {
 	for _, n := range names {
+		if n == "detail" {
+			m, ok := d.m.(Model)
+			if !ok {
+				d.t.Fatalf("%T has no detail view", d.m)
+			}
+			f, ok := m.list.current(now())
+			if !ok {
+				d.t.Fatal("no file under the cursor to open the detail view on")
+			}
+			d.send(newShowDetailMsg(f))
+			continue
+		}
 		d.send(keyMsg(n))
 	}
 }
@@ -316,7 +331,7 @@ var goldenCases = []goldenCase{
 	{name: "view-places-close", opts: withView("places"), keys: []string{"h", "j", "l"}},
 	{name: "view-batches", opts: withView("batches"), keys: []string{"j", "j", "j", "l", "j"}},
 	{name: "view-switch", keys: []string{"j", "v"}},
-	{name: "view-fold-select", opts: withView("places"), keys: []string{"tab"}},
+	{name: "view-fold-select", opts: withView("places"), keys: []string{"space"}},
 	{name: "view-fold-preview", width: 120, opts: withView("batches"), keys: []string{"j", "j", "j"}},
 	{name: "view-fold-delete", opts: func(o *RenderOptions) { withView("places")(o); o.DeleteEnabled = true }, keys: []string{"D"}},
 	{name: "picker", opts: withView("picker")},
@@ -333,38 +348,37 @@ var goldenCases = []goldenCase{
 	{name: "scope-places", cwd: "/home/user/docs", opts: withView("places")},
 	{name: "scope-nothing-here", cwd: "/home/user/projects/gomi", keys: []string{"/", "z", "z", "z"}},
 	{name: "help-overlay", keys: []string{"?"}},
-	{name: "help-overlay-detail", width: 120, keys: []string{"space", "?"}},
+	{name: "help-overlay-detail", width: 120, keys: []string{"detail", "?"}},
 	{name: "list-preview-none", width: 120, opts: func(o *RenderOptions) { o.Config.Preview.Position = "none" }},
 	{name: "list-height", opts: func(o *RenderOptions) { o.Config.Height = "12" }},
 	{name: "list-next-page", opts: func(o *RenderOptions) { o.Config.Height = "12" }, keys: []string{"right"}},
 	{name: "list-end", keys: []string{"G"}},
-	{name: "list-selected", keys: []string{"tab", "tab"}},
-	{name: "list-selected-cursor", keys: []string{"tab", "tab", "shift+tab"}},
+	{name: "list-selected", keys: []string{"space", "space"}},
 	{name: "list-filter-empty", keys: []string{"/"}},
 	{name: "list-filter-typing", keys: []string{"/", "r", "e"}},
 	{name: "list-filter-applied", keys: []string{"/", "r", "e", "enter"}},
 	{name: "list-help", keys: []string{"?"}},
 
 	// detail view
-	{name: "detail-text", keys: []string{"space"}},
-	{name: "detail-dir", keys: []string{"down", "space"}},
-	{name: "detail-binary", keys: []string{"down", "down", "space"}},
-	{name: "detail-scroll", keys: []string{"down", "down", "down", "space", "d"}},
-	{name: "detail-selected", keys: []string{"tab", "up", "space"}},
-	{name: "detail-help", keys: []string{"space", "?"}},
-	{name: "detail-loading", keys: []string{"down", "space"}, loading: true},
-	{name: "detail-taken", keys: []string{"down", "down", "down", "down", "down", "space"}},
+	{name: "detail-text", keys: []string{"detail"}},
+	{name: "detail-dir", keys: []string{"down", "detail"}},
+	{name: "detail-binary", keys: []string{"down", "down", "detail"}},
+	{name: "detail-scroll", keys: []string{"down", "down", "down", "detail", "d"}},
+	{name: "detail-selected", keys: []string{"space", "up", "detail"}},
+	{name: "detail-help", keys: []string{"detail", "?"}},
+	{name: "detail-loading", keys: []string{"down", "detail"}, loading: true},
+	{name: "detail-taken", keys: []string{"down", "down", "down", "down", "down", "detail"}},
 	{name: "view-places-marks", width: 120, opts: withView("places"), keys: []string{"G"}},
 
 	// delete confirmation
 	{name: "confirm-list", opts: withDelete, keys: []string{"D"}},
-	{name: "confirm-detail", opts: withDelete, keys: []string{"space", "D"}},
-	{name: "confirm-detail-selected", opts: withDelete, keys: []string{"tab", "tab", "space", "D"}},
-	{name: "confirm-many", opts: withDelete, keys: []string{"tab", "tab", "tab", "D"}},
+	{name: "confirm-detail", opts: withDelete, keys: []string{"detail", "D"}},
+	{name: "confirm-detail-selected", opts: withDelete, keys: []string{"space", "space", "detail", "D"}},
+	{name: "confirm-many", opts: withDelete, keys: []string{"space", "space", "space", "D"}},
 	{name: "confirm-many-below", opts: withDelete, keys: []string{
-		"down", "down", "down", "down", "down", "down", "tab", "tab", "tab", "D",
+		"down", "down", "down", "down", "down", "down", "space", "space", "space", "D",
 	}},
-	{name: "confirm-unsized", opts: withDelete, loading: true, keys: []string{"tab", "tab", "D"}},
+	{name: "confirm-unsized", opts: withDelete, loading: true, keys: []string{"space", "space", "D"}},
 	{name: "confirm-other-key", opts: withDelete, keys: []string{"D", "j"}},
 	{name: "confirm-esc", opts: withDelete, keys: []string{"D", "esc"}},
 	{name: "confirm-narrow", width: 50, opts: withDelete, keys: []string{
@@ -373,26 +387,26 @@ var goldenCases = []goldenCase{
 	{name: "confirm-preview-right", width: 120, opts: func(o *RenderOptions) {
 		o.DeleteEnabled = true
 		o.Config.Preview.Position = "right"
-	}, keys: []string{"tab", "D"}},
+	}, keys: []string{"space", "D"}},
 
 	// every color of ui.style set
-	{name: "style-custom-list", opts: withStyle(true), keys: []string{"tab", "tab", "shift+tab"}},
+	{name: "style-custom-list", opts: withStyle(true), keys: []string{"space", "space", "up"}},
 	{name: "style-custom-filter", opts: withStyle(true), keys: []string{"/", "r", "e"}},
-	{name: "style-custom-detail", opts: withStyle(true), keys: []string{"tab", "up", "space"}},
-	{name: "style-custom-detail-dir", opts: withStyle(true), keys: []string{"down", "space", "d"}},
-	{name: "style-custom-confirm", opts: withStyle(true), keys: []string{"tab", "tab", "tab", "D"}},
+	{name: "style-custom-detail", opts: withStyle(true), keys: []string{"space", "up", "detail"}},
+	{name: "style-custom-detail-dir", opts: withStyle(true), keys: []string{"down", "detail", "d"}},
+	{name: "style-custom-confirm", opts: withStyle(true), keys: []string{"space", "space", "space", "D"}},
 
 	// every color of ui.style left out
-	{name: "style-empty-list", opts: withStyle(false), keys: []string{"tab", "tab", "shift+tab"}},
+	{name: "style-empty-list", opts: withStyle(false), keys: []string{"space", "space", "up"}},
 	{name: "style-empty-filter", opts: withStyle(false), keys: []string{"/", "r", "e"}},
-	{name: "style-empty-detail", opts: withStyle(false), keys: []string{"tab", "up", "space"}},
-	{name: "style-empty-detail-dir", opts: withStyle(false), keys: []string{"down", "space", "d"}},
-	{name: "style-empty-confirm", opts: withStyle(false), keys: []string{"tab", "tab", "tab", "D"}},
+	{name: "style-empty-detail", opts: withStyle(false), keys: []string{"space", "up", "detail"}},
+	{name: "style-empty-detail-dir", opts: withStyle(false), keys: []string{"down", "detail", "d"}},
+	{name: "style-empty-confirm", opts: withStyle(false), keys: []string{"space", "space", "space", "D"}},
 
 	// themes other than gomi
-	{name: "theme-nord-list", opts: withTheme("nord"), keys: []string{"tab", "tab", "shift+tab"}},
-	{name: "theme-catppuccin-mocha-detail", opts: withTheme("catppuccin-mocha"), keys: []string{"tab", "up", "space"}},
-	{name: "theme-catppuccin-latte-confirm", opts: withTheme("catppuccin-latte"), keys: []string{"tab", "tab", "tab", "D"}},
+	{name: "theme-nord-list", opts: withTheme("nord"), keys: []string{"space", "space", "up"}},
+	{name: "theme-catppuccin-mocha-detail", opts: withTheme("catppuccin-mocha"), keys: []string{"space", "up", "detail"}},
+	{name: "theme-catppuccin-latte-confirm", opts: withTheme("catppuccin-latte"), keys: []string{"space", "space", "space", "D"}},
 
 	// prompts outside the TUI
 	{name: "prompt-confirm", model: func(t *testing.T, _ []*trash.File) tea.Model {

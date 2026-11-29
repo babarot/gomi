@@ -54,7 +54,7 @@ func (m Model) keyGroups() []keyGroup {
 	} else {
 		move.binds = append(move.binds, keys.DefaultKeyMapListNextPage, keys.DefaultKeyMapListPrevPage)
 	}
-	files := keyGroup{"Files", []key.Binding{m.keyMap.List.Enter, m.keyMap.List.Space, m.keyMap.List.Select, m.keyMap.List.DeSelect}}
+	files := keyGroup{"Files", []key.Binding{m.keyMap.List.Enter, m.keyMap.List.Select}}
 	if m.keyMap.List.Delete != nil {
 		files.binds = append(files.binds, *m.keyMap.List.Delete)
 	}
@@ -65,13 +65,15 @@ func (m Model) keyGroups() []keyGroup {
 	preview := keyGroup{"Preview", []key.Binding{
 		m.keyMap.Detail.PreviewUp, m.keyMap.Detail.PreviewDown,
 		m.keyMap.Detail.HalfPageUp, m.keyMap.Detail.HalfPageDown,
-		m.keyMap.Detail.Next, m.keyMap.Detail.Prev, m.keyMap.Detail.Space,
+		m.keyMap.Detail.Next, m.keyMap.Detail.Prev, m.keyMap.Detail.Esc,
 	}}
 	other := keyGroup{"Other", []key.Binding{m.keyMap.List.Esc, m.keyMap.Common.Help, m.keyMap.Common.Quit}}
 	if m.state.current == DetailView {
 		return []keyGroup{preview, files, move, views, other}
 	}
-	return []keyGroup{move, files, views, preview, other}
+	// the preview's keys work only in the detail view, which no key opens
+	// for now
+	return []keyGroup{move, files, views, other}
 }
 
 // helpBox is the list of keys ? shows over the view, the group of the view

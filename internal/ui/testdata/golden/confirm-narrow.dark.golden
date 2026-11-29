@@ -28,7 +28,7 @@
 
   12 files   ! a file has its name now   + its fo…
   permanently delete a-…, 2B?  y delete · esc keep
-  ↑/k up • ↓/j down • enter restore • space detail • tab select • / filter • v view • ? more
+  ↑/k up • ↓/j down • enter restore • space selec…
 -- styles --
 L1 1-49 fg=#4d4d4d
 L2 0-50 fg=#4d4d4d
@@ -68,4 +68,4 @@ L29 33-39 fg=#777777
 L29 40-41 fg=#3c3c3c
 L29 42-45 fg=#ad58b4 bold
 L29 46-50 fg=#777777
-L30 2-92 fg=#4d4d4d
+L30 2-50 fg=#4d4d4d

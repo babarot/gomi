@@ -792,6 +792,7 @@ func TestUpdate_PickerEscKeepsQuery(t *testing.T) {
 	m.list.setFiles([]File{listFile("a", time.Hour, "")}, listNow)
 	m.list.setView(viewPicker, listNow)
 	m.list.filtering = true
+	m.list.filter.Focus()
 	m.list.filter.SetValue("a")
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	m = asModel(t, updated)
@@ -846,6 +847,7 @@ func TestUpdate_PasteNarrows(t *testing.T) {
 	m.list.setFiles([]File{listFile("apple", time.Hour, ""), listFile("berry", 2*time.Hour, "")}, listNow)
 	m.list.setView(viewPicker, listNow)
 	m.list.filtering = true
+	m.list.filter.Focus()
 	m.list.filter.Focus()
 	updated, _ := m.Update(tea.PasteMsg{Content: "berry"})
 	m = asModel(t, updated)
@@ -930,5 +932,80 @@ func TestUpdate_CtrlCQuitsOverMenus(t *testing.T) {
 		if asModel(t, updated).state.current != Quitting || cmd == nil {
 			t.Errorf("%s: ctrl+c did not quit", name)
 		}
+	}
+}
+
+// space selects the file under the cursor and moves down; on a selected
+// file it drops it, and it never opens the detail view
+func TestUpdate_ListView_SpaceSelects(t *testing.T) {
+	withNow(t)
+	m := newTestModel()
+	a, b := listFile("a", time.Hour, ""), listFile("b", 2*time.Hour, "")
+	m.list.setFiles([]File{a, b}, listNow)
+	space := tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+
+	updated, cmd := m.Update(space)
+	m = asModel(t, updated)
+	if !m.selection.Contains(a) {
+		t.Fatal("space did not select the file under the cursor")
+	}
+	if f, _ := m.list.current(listNow); f != b {
+		t.Errorf("cursor on %v, want b", f.Name)
+	}
+	if cmd != nil {
+		if _, ok := cmd().(ShowDetailMsg); ok {
+			t.Error("space opened the detail view")
+		}
+	}
+
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	m = asModel(t, updated)
+	updated, _ = m.Update(space)
+	m = asModel(t, updated)
+	if m.selection.Contains(a) {
+		t.Error("space did not drop the selected file")
+	}
+	if m.state.current != ListView {
+		t.Errorf("view = %v, want list view", m.state.current)
+	}
+}
+
+// tab and shift+tab no longer select; tab is kept for completing the filter
+func TestUpdate_ListView_TabDoesNothing(t *testing.T) {
+	withNow(t)
+	m := newTestModel()
+	a, b := listFile("a", time.Hour, ""), listFile("b", 2*time.Hour, "")
+	m.list.setFiles([]File{a, b}, listNow)
+	m.selection.Add(b)
+
+	for _, k := range []tea.KeyPressMsg{{Code: tea.KeyTab}, {Code: tea.KeyTab, Mod: tea.ModShift}} {
+		updated, _ := m.Update(k)
+		m = asModel(t, updated)
+	}
+	if m.selection.Contains(a) || !m.selection.Contains(b) {
+		t.Errorf("selection = %v, want only b", m.selection.items)
+	}
+	if f, _ := m.list.current(listNow); f != a {
+		t.Errorf("cursor on %v, want a", f.Name)
+	}
+}
+
+// In the picker, space is typed into the filter, which takes several words
+func TestUpdate_Picker_SpaceIsTyped(t *testing.T) {
+	withNow(t)
+	m := newTestModel()
+	m.list.setFiles([]File{listFile("a b", time.Hour, "")}, listNow)
+	m.list.setView(viewPicker, listNow)
+	m.list.filtering = true
+	m.list.filter.Focus()
+	for _, k := range []tea.KeyPressMsg{{Code: 'a', Text: "a"}, {Code: tea.KeySpace, Text: " "}, {Code: 'b', Text: "b"}} {
+		updated, _ := m.Update(k)
+		m = asModel(t, updated)
+	}
+	if got := m.list.filter.Value(); got != "a b" {
+		t.Errorf("filter = %q, want %q", got, "a b")
+	}
+	if len(m.selection.items) != 0 {
+		t.Errorf("selection = %v, want none", m.selection.items)
 	}
 }

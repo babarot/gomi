@@ -24,13 +24,14 @@ export function helpBox(m) {
   const move = { name: 'Move', b: [k('↑/k', 'up'), k('↓/j', 'down'), k('g/home', 'go to start'), k('G/end', 'go to end')] };
   if (folds) move.b.push(k('l/→', 'open'), k('h/←', 'close'));
   else move.b.push(k('→/l/pgdn', 'next page'), k('←/h/pgup', 'prev page'));
-  const files = { name: 'Files', b: [k('enter', 'restore'), k('space', 'detail'), k('tab', 'select'), k('s+tab', 'de-select')] };
+  const files = { name: 'Files', b: [k('enter', 'restore'), k('space', 'select')] };
   const views = { name: 'Views', b: [k('v', 'view'), k('/', 'filter'), k('.', 'here / all')] };
   if (m.view === 'picker') views.b.push(k('s', 'sort (picker)'));
-  const preview = { name: 'Preview', b: [k('↑/k', 'preview up'), k('↓/j', 'preview down'), k('u', '½ page up'), k('d', '½ page down'), k('n', 'next'), k('p', 'prev'), k('space', 'back')] };
+  const preview = { name: 'Preview', b: [k('↑/k', 'preview up'), k('↓/j', 'preview down'), k('u', '½ page up'), k('d', '½ page down'), k('n', 'next'), k('p', 'prev'), k('esc', 'back')] };
   // ? itself is not listed: its binding has no help of its own
   const other = { name: 'Other', b: [k('esc', 'reset'), k('q', 'quit')] };
-  const groups = m.detail ? [preview, files, move, views, other] : [move, files, views, preview, other];
+  // the preview's keys work only in the detail view, which no key opens
+  const groups = m.detail ? [preview, files, move, views, other] : [move, files, views, other];
   const blocks = groups.map((g, i) => {
     const head = [[g.name, { fg: P.Heading, b: true }]];
     if (i === 0) head.push([' ', {}], [' here ', { fg: P.CursorRow, bg: P.Cursor, b: true }]);

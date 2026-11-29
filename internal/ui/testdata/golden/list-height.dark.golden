@@ -10,7 +10,7 @@
 ── Thursday ─────────────────────────────────────────────────── 2 files · 78B ──
   12 files · ↓ 8 more   ! a file has its name now   + its folder is gone
 
-  ↑/k up • ↓/j down • enter restore • space detail • tab select • / filter …
+  ↑/k up • ↓/j down • enter restore • space select • / filter • v view • ? more
 -- styles --
 L1 1-5 fg=#ad58b4 bold
 L1 7-79 fg=#777777
@@ -60,9 +60,11 @@ L12 36-37 fg=#3c3c3c
 L12 38-43 fg=#626262
 L12 44-50 fg=#4a4a4a
 L12 51-52 fg=#3c3c3c
-L12 53-56 fg=#626262
-L12 57-63 fg=#4a4a4a
-L12 64-65 fg=#3c3c3c
-L12 66-67 fg=#626262
-L12 68-74 fg=#4a4a4a
-L12 75-76 fg=#3c3c3c
+L12 53-54 fg=#626262
+L12 55-61 fg=#4a4a4a
+L12 62-63 fg=#3c3c3c
+L12 64-65 fg=#626262
+L12 66-70 fg=#4a4a4a
+L12 71-72 fg=#3c3c3c
+L12 73-74 fg=#626262
+L12 75-79 fg=#4a4a4a

@@ -29,8 +29,8 @@ Sleep 700ms
 Type "gomi -b" Sleep 350ms Enter Sleep 2s
 Type "." Sleep 1.5s
 Down@400ms 3
-Tab Sleep 500ms
+Space Sleep 500ms
 Down@400ms 2
-Tab Sleep 800ms
+Space Sleep 800ms
 Type "D" Sleep 1.5s
 Type "y" Sleep 2.5s

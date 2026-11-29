@@ -20,22 +20,19 @@ type Common struct {
 
 // List view specific keys
 type List struct {
-	Space    key.Binding
-	Esc      key.Binding
-	Select   key.Binding
-	DeSelect key.Binding
-	View     key.Binding
-	Sort     key.Binding
-	Scope    key.Binding
-	Open     key.Binding
-	Close    key.Binding
-	Enter    key.Binding
-	Delete   *key.Binding // Optional key based on configuration
+	Esc    key.Binding
+	Select key.Binding
+	View   key.Binding
+	Sort   key.Binding
+	Scope  key.Binding
+	Open   key.Binding
+	Close  key.Binding
+	Enter  key.Binding
+	Delete *key.Binding // Optional key based on configuration
 }
 
 // Detail view specific keys
 type Detail struct {
-	Space        key.Binding
 	Esc          key.Binding
 	PreviewUp    key.Binding
 	PreviewDown  key.Binding
@@ -104,21 +101,13 @@ func NewKeyMap(cfg KeyMapConfig) *KeyMap {
 
 	// Initialize list view keys
 	km.List = List{
-		Space: key.NewBinding(
-			key.WithKeys("space"),
-			key.WithHelp("space", "detail"),
-		),
 		Esc: key.NewBinding(
 			key.WithKeys("esc"),
 			key.WithHelp("esc", "reset"),
 		),
 		Select: key.NewBinding(
-			key.WithKeys("tab"),
-			key.WithHelp("tab", "select"),
-		),
-		DeSelect: key.NewBinding(
-			key.WithKeys("shift+tab"),
-			key.WithHelp("s+tab", "de-select"),
+			key.WithKeys("space"),
+			key.WithHelp("space", "select"),
 		),
 		View: key.NewBinding(
 			key.WithKeys("v"),
@@ -148,10 +137,6 @@ func NewKeyMap(cfg KeyMapConfig) *KeyMap {
 
 	// Initialize detail view keys
 	km.Detail = Detail{
-		Space: key.NewBinding(
-			key.WithKeys("space"),
-			key.WithHelp("space", "back"),
-		),
 		Esc: key.NewBinding(
 			key.WithKeys("esc"),
 			key.WithHelp("esc", "back"),
@@ -252,7 +237,6 @@ func (k KeyMap) AsListKeyMap() KeyMap {
 			DefaultKeyMapListCursorUp,
 			DefaultKeyMapListCursorDown,
 			k.List.Enter,
-			k.List.Space,
 			k.List.Select,
 			DefaultKeyMapListFilter,
 			k.List.View,
@@ -269,7 +253,7 @@ func (k KeyMap) AsListKeyMap() KeyMap {
 				DefaultKeyMapListGoToStart,
 				DefaultKeyMapListGoToEnd,
 			},
-			{k.List.Enter, k.List.Space, k.List.Esc, k.List.Select, k.List.DeSelect},
+			{k.List.Enter, k.List.Esc, k.List.Select},
 			{k.List.View, k.List.Open, k.List.Close, k.List.Sort, k.Common.Quit, DefaultKeyMapListCloseFullHelp},
 		}
 		if k.List.Delete != nil {
@@ -285,15 +269,13 @@ func (k KeyMap) AsDetailKeyMap() KeyMap {
 	newMap := k
 	newMap.shortHelp = func() []key.Binding {
 		return []key.Binding{
-			k.Detail.Space, k.Detail.Next, k.Detail.Prev, DefaultKeyMapListShowFullHelp,
+			k.Detail.Esc, k.Detail.Next, k.Detail.Prev, DefaultKeyMapListShowFullHelp,
 		}
 	}
 	newMap.fullHelp = func() [][]key.Binding {
 		bindings := [][]key.Binding{
 			{
-				k.Detail.Next, k.Detail.Prev,
-				k.Detail.Space, k.Detail.Esc,
-				k.List.Select, k.List.DeSelect,
+				k.Detail.Next, k.Detail.Prev, k.Detail.Esc,
 			},
 			{
 				k.Detail.PreviewUp, k.Detail.PreviewDown,
