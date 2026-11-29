@@ -1,0 +1,90 @@
+-- screen --
+ gomi  12 in the trash · 1.7K                                      view: recent
+ / name:long.txt
+── Friday ───────────────────────────────────────────────────── 1 file · 1.4K ──
+▎   10:00   long.txt                   ~/projects/gomi                   1.4K   
+── Tuesday ────────────────────────────────────────────────────── 1 file · 2B ──
+    10:00   a-very-long-file-name-fo…  ~/projects/gomi                     2B
+── Monday ─────────────────────────────────────────────────────── 1 file · 2B ──
+    10:00   another-quite-long-file-…  ~/projects/gomi                     2B
+── Sun, Jun 8 ─────────────────────────────────────────────────── 1 file · 2B ──
+    10:00   yet-another-long-file-na…  ~/projects/gomi                     2B
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  4 of 12 files
+
+  enter apply • esc clear • tab complete • ↑/↓ move
+-- styles --
+L1 1-5 fg=#ad58b4 bold
+L1 7-79 fg=#626262
+L2 1-2 fg=#7aa2f7 bold
+L2 3-8 fg=#7aa2f7
+L2 12-13 fg=c7 reverse
+L2 13-16 fg=#626262
+L3 0-2 fg=#999999
+L3 3-9 fg=#4a4a4a bold
+L3 10-63 fg=#999999
+L3 64-77 fg=#626262
+L3 78-80 fg=#999999
+L4 0-4 fg=#ad58b4 bg=#e8e8e8
+L4 4-12 fg=#626262 bg=#e8e8e8
+L4 12-16 fg=#f39c12 bg=#e8e8e8 bold underline
+L4 16-39 fg=#262626 bg=#e8e8e8 bold
+L4 39-80 fg=#626262 bg=#e8e8e8
+L5 0-2 fg=#999999
+L5 3-10 fg=#4a4a4a bold
+L5 11-65 fg=#999999
+L5 66-77 fg=#626262
+L5 78-80 fg=#999999
+L6 4-9 fg=#626262
+L6 12-19 fg=#262626 bold
+L6 19-23 fg=#f39c12 bold underline
+L6 23-37 fg=#262626 bold
+L6 39-77 fg=#626262
+L7 0-2 fg=#999999
+L7 3-9 fg=#4a4a4a bold
+L7 10-65 fg=#999999
+L7 66-77 fg=#626262
+L7 78-80 fg=#999999
+L8 4-9 fg=#626262
+L8 12-26 fg=#262626 bold
+L8 26-30 fg=#f39c12 bold underline
+L8 30-37 fg=#262626 bold
+L8 39-77 fg=#626262
+L9 0-2 fg=#999999
+L9 3-13 fg=#4a4a4a bold
+L9 14-65 fg=#999999
+L9 66-77 fg=#626262
+L9 78-80 fg=#999999
+L10 4-9 fg=#626262
+L10 12-24 fg=#262626 bold
+L10 24-28 fg=#f39c12 bold underline
+L10 28-37 fg=#262626 bold
+L10 39-77 fg=#626262
+L28 2-15 fg=#626262
+L30 2-7 fg=#626262
+L30 8-13 fg=#808080
+L30 14-15 fg=#999999
+L30 16-19 fg=#626262
+L30 20-25 fg=#808080
+L30 26-27 fg=#999999
+L30 28-31 fg=#626262
+L30 32-40 fg=#808080
+L30 41-42 fg=#999999
+L30 43-46 fg=#626262
+L30 47-51 fg=#808080

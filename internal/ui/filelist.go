@@ -61,6 +61,13 @@ type fileList struct {
 
 	filter    textinput.Model
 	filtering bool // the filter has the focus
+	// cyc is where tab is going round the values of a term, if it is
+	cyc *cycle
+	// home is the home directory, written as ~ in from: and its values
+	home string
+	// pinned are the files the delete confirmation asks about; they stay
+	// in the list whatever the filter says while it is open
+	pinned []File
 
 	cursor int // the row the cursor is on; never a day heading
 	top    int // the first row shown
@@ -215,22 +222,9 @@ func (l fileList) query() string {
 	return strings.ToLower(strings.TrimSpace(l.filter.Value()))
 }
 
-// matches reports whether f is shown under the filter: its name or the
-// directory it was deleted from has the filter in it.
+// matches reports whether f is shown under the filter (matchesQuery)
 func (l fileList) matches(f File) bool {
-	if l.scoped && !l.here(f) {
-		return false
-	}
-	q := l.query()
-	if q == "" {
-		return true
-	}
-	if l.view == viewPicker {
-		_, ok := pickScore(f, q)
-		return ok
-	}
-	return strings.Contains(strings.ToLower(f.Name), q) ||
-		strings.Contains(strings.ToLower(filepath.Dir(f.OriginalPath)), q)
+	return l.matchesQuery(f, l.parsed())
 }
 
 // shown returns the files the filter keeps, newest first.
@@ -499,7 +493,7 @@ func (l *fileList) scroll(rows []row, n int) {
 // filter first, or in the chosen order when the filter is empty
 func (l fileList) pickRows() []row {
 	files := l.shown()
-	q := l.query()
+	q := l.parsed().Text()
 	if q == "" {
 		less := sortOrders[l.sort].less
 		if l.sort == sortBySize && l.sizeOf != nil {

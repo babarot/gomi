@@ -1,0 +1,69 @@
+-- screen --
+ gomi  12 in the trash · 1.7K                                      view: recent
+ / size:>50b 
+── Today ───────────────────────────────────────────────────── 2 files · 166B ──
+▎   10:00   main.go                    ~/projects/gomi                    72B   
+    07:00   notes/                     ~/docs                             94B
+── Friday ───────────────────────────────────────────────────── 1 file · 1.4K ──
+    10:00   long.txt                   ~/projects/gomi                   1.4K
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  3 of 12 files
+
+  enter apply • esc clear • tab complete • ↑/↓ move
+-- styles --
+L1 1-5 fg=#ad58b4 bold
+L1 7-79 fg=#777777
+L2 1-2 fg=#7aa2f7 bold
+L2 3-8 fg=#7aa2f7
+L2 12-13 fg=c7 reverse
+L3 0-2 fg=#3c3c3c
+L3 3-8 fg=#bbbbbb bold
+L3 9-62 fg=#3c3c3c
+L3 63-77 fg=#777777
+L3 78-80 fg=#3c3c3c
+L4 0-4 fg=#ad58b4 bg=#2e2e2e
+L4 4-12 fg=#777777 bg=#2e2e2e
+L4 12-39 fg=#e4e4e4 bg=#2e2e2e bold
+L4 39-80 fg=#777777 bg=#2e2e2e
+L5 4-9 fg=#777777
+L5 12-18 fg=#7aa2f7 bold
+L5 39-77 fg=#777777
+L6 0-2 fg=#3c3c3c
+L6 3-9 fg=#bbbbbb bold
+L6 10-63 fg=#3c3c3c
+L6 64-77 fg=#777777
+L6 78-80 fg=#3c3c3c
+L7 4-9 fg=#777777
+L7 12-20 fg=#e4e4e4 bold
+L7 39-77 fg=#777777
+L28 2-15 fg=#777777
+L30 2-7 fg=#626262
+L30 8-13 fg=#4a4a4a
+L30 14-15 fg=#3c3c3c
+L30 16-19 fg=#626262
+L30 20-25 fg=#4a4a4a
+L30 26-27 fg=#3c3c3c
+L30 28-31 fg=#626262
+L30 32-40 fg=#4a4a4a
+L30 41-42 fg=#3c3c3c
+L30 43-46 fg=#626262
+L30 47-51 fg=#4a4a4a

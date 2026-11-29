@@ -2,7 +2,8 @@
 import { env } from './env.js';
 import { ELL, sw, truncate, spaces, padR, padL, shortPath, width, cutSegs, ellipsize, fg } from './text.js';
 import { hhmm, janD, dayLabel, shortAgo, compactBytes, plural } from './time.js';
-import { query, fuzzy, shown } from './list.js';
+import { fuzzy, shown, ghost } from './list.js';
+import { parse, text, isKey } from './query.js';
 
 // onRow gives a style the cursor row's background when the row is under it
 const onRow = cur => st => (cur ? Object.assign({}, st, { bg: env.P.CursorRow }) : st);
@@ -28,15 +29,17 @@ export function nameCell(m, f, w, on) {
   const name = truncate(f.name + (f.isDir ? '/' : ''), w, ELL);
   const base = on({ fg: f.isDir ? P.DirName : P.Name, b: true });
   const hit = on({ fg: P.FilterMatch, b: true, u: true });
-  const q = query(m);
-  if (m.view === 'picker') {
-    const pos = new Set(q ? fuzzy(name, q) || [] : []);
-    return [...name].map((c, i) => [c, pos.has(i) ? hit : base]);
+  const q = parse(m.filter), words = text(q), pos = new Set();
+  if (m.view === 'picker') (words ? fuzzy(name, words) || [] : []).forEach(i => pos.add(i));
+  else {
+    const low = name.toLowerCase();
+    for (const v of [words, ...q.name]) {
+      const i = v ? low.indexOf(v) : -1;
+      if (i >= 0) for (let k = 0; k < [...v].length; k++) pos.add([...low.slice(0, i)].length + k);
+    }
   }
-  const i = q ? name.toLowerCase().indexOf(q) : -1;
-  if (i < 0) return [[name, base]];
-  const r = [...name];
-  return [[r.slice(0, i).join(''), base], [r.slice(i, i + q.length).join(''), hit], [r.slice(i + q.length).join(''), base]];
+  if (!pos.size) return [[name, base]];
+  return [...name].map((c, i) => [c, pos.has(i) ? hit : base]);
 }
 
 // originMark says what restoring f meets: ! its name is taken, + its folder is gone
@@ -165,8 +168,18 @@ export function headerLine(m, W) {
 
 // filterLine is the filter, with its cursor while it has the focus
 export function filterLine(m) {
-  const segs = [[' ', {}], [m.view === 'picker' ? '❯ ' : '/ ', { fg: env.P.FilterPrompt, b: true }], [m.filter, {}]];
-  if (m.filtering) segs.push([' ', { r: true }]);
+  const segs = [[' ', {}], [m.view === 'picker' ? '❯ ' : '/ ', { fg: env.P.FilterPrompt, b: true }]];
+  // the key of each term set apart
+  for (const word of m.filter.split(/(?<= )/)) {
+    const k = isKey(word);
+    if (k) segs.push([k, fg(env.P.FilterPrompt)]);
+    segs.push([word.slice(k.length), {}]);
+  }
+  if (m.filtering) {
+    const g = [...ghost(m)];
+    if (!g.length) segs.push([' ', { r: true }]);
+    else segs.push([g[0], { r: true }], [g.slice(1).join(''), fg(env.P.Description)]);
+  }
   return segs;
 }
 
@@ -194,8 +207,10 @@ export function helpLine(m, W) {
   const P = env.P;
   const list = [['↑/k', 'up'], ['↓/j', 'down'], ['enter', 'restore'], ['space', 'select'], ['/', 'filter'], ['v', 'view'], ['?', 'more']];
   const detail = [['esc', 'back'], ['n', 'next'], ['p', 'prev'], ['?', 'more']];
+  const picker = m.view === 'picker';
+  const filter = [['enter', picker ? 'restore' : 'apply'], ['esc', picker ? 'list' : 'clear'], ['tab', 'complete'], ['↑/↓', 'move']];
   const max = W - 2; let total = 0; const segs = [['  ', {}]];
-  for (const [k, d] of m.detail ? detail : list) {
+  for (const [k, d] of m.detail ? detail : m.filtering ? filter : list) {
     const sep = total > 0 ? ' • ' : '';
     const w = sep.length + k.length + 1 + d.length;
     if (total + w > max && total + 2 < max) { segs.push([' …', fg(P.HelpEllipsis)]); break; }

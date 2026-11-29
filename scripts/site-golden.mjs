@@ -58,6 +58,9 @@ function trashFiles() {
 // what the site does not have: ui.preview.position, ui.height, permanent
 // deletion, ui.style, ui.theme, the prompts outside the TUI and a preview
 // still being read.
+// typed is the keys that type s, after the keys before it
+const typed = (before, s) => [...before, ...[...s].map(c => (c === ' ' ? 'space' : c))];
+
 const cases = [
   { name: 'list' },
   { name: 'list-wide', width: 120 },
@@ -90,6 +93,17 @@ const cases = [
   { name: 'list-filter-typing', keys: ['/', 'r', 'e'] },
   { name: 'list-filter-applied', keys: ['/', 'r', 'e', 'enter'] },
   { name: 'list-help', keys: ['?'] },
+  { name: 'filter-size', keys: typed(['/'], 'size:>50b') },
+  { name: 'filter-size-applied', keys: [...typed(['/'], 'size:>50b'), 'enter'] },
+  { name: 'filter-deleted', keys: typed(['/'], 'deleted:<3d') },
+  { name: 'filter-name', keys: typed(['/'], 'name:long') },
+  { name: 'filter-key-ghost', keys: typed(['/'], 'si') },
+  { name: 'filter-hint', keys: typed(['/'], 'size:>10') },
+  { name: 'filter-invalid', keys: typed(['/'], 'size:>10x') },
+  { name: 'filter-from-ghost', keys: typed(['/'], 'from:') },
+  { name: 'filter-complete', keys: [...typed(['/'], 'fr'), 'tab', 'tab', 'tab'] },
+  { name: 'filter-words-and-terms', keys: typed(['/'], 'o size:<50b') },
+  { name: 'picker-terms', view: 'picker', keys: typed([], 'size:>50b') },
   { name: 'detail-text', keys: ['detail'] },
   { name: 'detail-dir', keys: ['down', 'detail'] },
   { name: 'detail-binary', keys: ['down', 'down', 'detail'] },

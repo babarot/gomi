@@ -1,0 +1,56 @@
+-- screen --
+ gomi  12 in the trash · 1.7K                                      view: picker
+ ❯ size:>50b 
+▎   main.go                    ~/projects/gomi                 2h ago     72B   
+    notes/                     ~/docs                          5h ago     94B
+    long.txt                   ~/projects/gomi                 2d ago    1.4K
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  3 of 12 files
+
+  enter restore • esc list • tab complete • ↑/↓ move
+-- styles --
+L1 1-5 fg=#ad58b4 bold
+L1 7-79 fg=#777777
+L2 1-2 fg=#7aa2f7 bold
+L2 3-8 fg=#7aa2f7
+L2 12-13 fg=c7 reverse
+L3 0-4 fg=#ad58b4 bg=#2e2e2e
+L3 4-31 fg=#e4e4e4 bg=#2e2e2e bold
+L3 31-80 fg=#777777 bg=#2e2e2e
+L4 4-10 fg=#7aa2f7 bold
+L4 31-77 fg=#777777
+L5 4-12 fg=#e4e4e4 bold
+L5 31-77 fg=#777777
+L28 2-15 fg=#777777
+L30 2-7 fg=#626262
+L30 8-15 fg=#4a4a4a
+L30 16-17 fg=#3c3c3c
+L30 18-21 fg=#626262
+L30 22-26 fg=#4a4a4a
+L30 27-28 fg=#3c3c3c
+L30 29-32 fg=#626262
+L30 33-41 fg=#4a4a4a
+L30 42-43 fg=#3c3c3c
+L30 44-47 fg=#626262
+L30 48-52 fg=#4a4a4a

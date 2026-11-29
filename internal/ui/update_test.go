@@ -1009,3 +1009,67 @@ func TestUpdate_Picker_SpaceIsTyped(t *testing.T) {
 		t.Errorf("selection = %v, want none", m.selection.items)
 	}
 }
+
+// A file the delete confirmation asks about stays in the list while it is
+// open, even when its size, coming in then, leaves it out of the filter:
+// the confirmation deletes it, so it must be seen
+func TestConfirm_KeepsFilesTheFilterDrops(t *testing.T) {
+	withNow(t)
+	m := newTestModel()
+	dir := listFile("dir", time.Hour, "")
+	dir.IsDir = true
+	big := listFile("big", 2*time.Hour, "")
+	m.sizes[big.TrashPath] = 4096
+	m.list.sizeOf = m.knownSize
+	m.list.setFiles([]File{dir, big}, listNow)
+	m.list.filter.SetValue("size:>1k")
+	if !m.list.matches(dir) {
+		t.Fatal("a directory not sized yet is dropped by size:")
+	}
+
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 'D', Text: "D"})
+	m = asModel(t, updated)
+	if !m.state.Confirming() {
+		t.Fatal("D did not open the confirmation")
+	}
+	m.sizes[dir.TrashPath] = 10 // its size comes in: too small for size:>1k
+	if !m.list.matches(dir) {
+		t.Error("the file the confirmation asks about left the list")
+	}
+
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	m = asModel(t, updated)
+	if m.list.matches(dir) {
+		t.Error("the filter does not drop the file once the confirmation is closed")
+	}
+}
+
+// tab completes the key, then goes round the values of from:
+func TestUpdate_Filter_TabCompletes(t *testing.T) {
+	withNow(t)
+	m := newTestModel()
+	m.list.home = "/home/user"
+	a := listFile("a", time.Hour, "")
+	a.OriginalPath = "/home/user/src/a"
+	b := listFile("b", 2*time.Hour, "")
+	b.OriginalPath = "/home/user/src/b"
+	c := listFile("c", 3*time.Hour, "")
+	c.OriginalPath = "/tmp/c"
+	m.list.setFiles([]File{a, b, c}, listNow)
+	m.list.filtering = true
+	m.list.filter.Focus()
+	m.list.filter.SetValue("fr")
+	m.list.filter.CursorEnd()
+
+	tab := tea.KeyPressMsg{Code: tea.KeyTab}
+	for _, want := range []string{"from:", "from:~/src", "from:/tmp", "from:~/src"} {
+		updated, _ := m.Update(tab)
+		m = asModel(t, updated)
+		if got := m.list.filter.Value(); got != want {
+			t.Fatalf("filter = %q, want %q", got, want)
+		}
+	}
+	if got := m.list.ghost(); got != " (1/2)" {
+		t.Errorf("ghost = %q, want %q", got, " (1/2)")
+	}
+}
