@@ -234,6 +234,12 @@ func TestIsForbidden(t *testing.T) {
 		{"non-recursive forbidden given as symlink", sys, []config.ForbiddenPath{{Path: link, Recursive: false}}, "", true},
 		{"non-recursive through symlinked parent", filepath.Join(link, "x"), []config.ForbiddenPath{{Path: filepath.Join(sys, "x"), Recursive: false}}, "", true},
 		{"non-recursive through symlinked parent inside is allowed", filepath.Join(link, "x", "sub"), []config.ForbiddenPath{{Path: filepath.Join(sys, "x"), Recursive: false}}, "", false},
+		{"non-recursive tempDir itself", tmp, []config.ForbiddenPath{{Path: sys, Recursive: false}}, tmp, true},
+		{"non-recursive tempDir itself through symlink", filepath.Join(link, "tmp"), []config.ForbiddenPath{{Path: sys, Recursive: false}}, tmp, true},
+		{"non-recursive inside tempDir", filepath.Join(tmp, "x"), []config.ForbiddenPath{{Path: sys, Recursive: false}}, tmp, false},
+		{"non-recursive elsewhere with tempDir", filepath.Join(other, "x"), []config.ForbiddenPath{{Path: sys, Recursive: false}}, tmp, false},
+		{"tempDir outside forbidden", tmp, []config.ForbiddenPath{{Path: home, Recursive: false}}, tmp, false},
+		{"tempDir under root only", tmp, []config.ForbiddenPath{{Path: "/", Recursive: false}}, tmp, false},
 		// "/" matches only itself, whatever recursive says
 		{"recursive root matches only itself", filepath.Join(home, "x"), []config.ForbiddenPath{{Path: "/", Recursive: true}}, "", false},
 		{"recursive root given as //", filepath.Join(home, "x"), []config.ForbiddenPath{{Path: "//", Recursive: true}}, "", false},
@@ -245,6 +251,40 @@ func TestIsForbidden(t *testing.T) {
 			got := isForbidden(tt.path, tt.forbidden, tt.tempDir)
 			if got != tt.want {
 				t.Errorf("isForbidden(%q, %v, %q) = %v, want %v", tt.path, tt.forbidden, tt.tempDir, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIsForbiddenDefaults(t *testing.T) {
+	forbidden := config.NewDefaultConfig().Core.Trash.ForbiddenPaths
+	// Like the per-user temporary directory on macOS. It does not need to
+	// exist: paths that do not exist are compared as given.
+	tempDir := "/var/folders/gomi-test/T"
+
+	tests := []struct {
+		path string
+		want bool
+	}{
+		{"/", true},
+		{"/etc", true},
+		{"/etc/gomi-test/file", false},
+		{"/var", true},
+		{"/var/log/gomi-test.log", false},
+		{"/var/tmp/Trash/file", true},
+		{tempDir, true},
+		{filepath.Join(tempDir, "file"), false},
+		{"/usr/lib/gomi-test", true},
+		{"/bin/gomi-test", true},
+		{"/sbin/gomi-test", true},
+		{"/lib/gomi-test", true},
+		{"/lib64/gomi-test", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			if got := isForbidden(tt.path, forbidden, tempDir); got != tt.want {
+				t.Errorf("isForbidden(%q) with the defaults = %v, want %v", tt.path, got, tt.want)
 			}
 		})
 	}

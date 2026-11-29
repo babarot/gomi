@@ -203,7 +203,10 @@ core:
                         # write it as { path: "$HOME/.config", recursive: false }.
                         # Symlinks are resolved, so "/var" also covers "/private/var" on macOS.
                         # Files inside $TMPDIR stay removable even when a listed path contains it
-                        # (e.g. "/var" and macOS's /var/folders/.../T); $TMPDIR itself does not.
+                        # (e.g. "/var" and macOS's /var/folders/.../T); $TMPDIR itself does not,
+                        # even when the path containing it is not recursive.
+                        # "/etc" and "/var" protect only themselves by default, so the files in them
+                        # can be trashed and restored instead of being removed with rm.
       - "$HOME/.local/share/Trash"
       - "$HOME/.trash"
       - "$XDG_DATA_HOME/Trash"
@@ -211,9 +214,9 @@ core:
       - "/var/tmp/Trash"
       - "$HOME/.gomi"
       - "/"
-      - "/etc"
+      - { path: "/etc", recursive: false }
       - "/usr"
-      - "/var"
+      - { path: "/var", recursive: false }
       - "/bin"
       - "/sbin"
       - "/lib"
