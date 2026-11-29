@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 )
 
@@ -313,6 +314,7 @@ func TestMove_CopyFallbackKeepsDataWhenSourceRemovalFails(t *testing.T) {
 	// dst is the complete copy
 	assertFile(t, filepath.Join(dst, "a.txt"), "a")
 	assertFile(t, filepath.Join(dst, "sub", "b.txt"), "b")
+	assertOnly(t, dir, "dst", "locked")
 
 	// Each file must be at src or at dst
 	for _, rel := range []string{"a.txt", filepath.Join("sub", "b.txt")} {
@@ -321,6 +323,48 @@ func TestMove_CopyFallbackKeepsDataWhenSourceRemovalFails(t *testing.T) {
 		if srcErr != nil && dstErr != nil {
 			t.Errorf("%s is lost: not in src (%v) nor in dst (%v)", rel, srcErr, dstErr)
 		}
+	}
+}
+
+// A copy fallback that fails partway leaves nothing at the destination,
+// so a large file copied across devices does not leave a partial copy
+// filling the disk. Here rename fails because the source's parent is
+// read-only, and the copy fails on a file it cannot read.
+func TestMove_CopyFallbackFailureLeavesNothing(t *testing.T) {
+	skipUnlessPermissionsApply(t)
+	dir := createTempDir(t)
+	parent := filepath.Join(dir, "locked")
+	src := newSourceDir(t, parent)
+	unreadable := filepath.Join(src, "z.txt")
+	createTestFile(t, unreadable, "z")
+	if err := os.Chmod(unreadable, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(unreadable, 0644) })
+	dst := filepath.Join(dir, "dst")
+	lockDir(t, parent)
+
+	if err := Move(src, dst, true); err == nil {
+		t.Fatal("Move() succeeded, want an error")
+	}
+	assertFile(t, filepath.Join(src, "a.txt"), "a")
+	assertFile(t, filepath.Join(src, "sub", "b.txt"), "b")
+	assertOnly(t, dir, "locked")
+}
+
+// assertOnly fails unless dir holds just the entries names
+func assertOnly(t *testing.T, dir string, names ...string) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range entries {
+		got = append(got, e.Name())
+	}
+	if !slices.Equal(got, names) {
+		t.Errorf("%s holds %v, want %v", dir, got, names)
 	}
 }
 

@@ -37,7 +37,7 @@ func Move(src, dst string, fallbackCopy bool) error {
 		}
 
 		// Fallback to copy and delete
-		if err := cp.Copy(src, dst); err != nil {
+		if err := copyTo(src, dst); err != nil {
 			return fmt.Errorf("failed to copy file: %w", err)
 		}
 
@@ -50,6 +50,30 @@ func Move(src, dst string, fallbackCopy bool) error {
 	}
 
 	return nil
+}
+
+// copyTo copies src to dst for Move. When dst does not exist yet, the copy
+// is made in a temporary directory next to dst and renamed into place, so
+// that a copy that fails partway, as when the disk fills up, leaves nothing
+// behind. An existing dst is copied onto as before, a directory getting the
+// contents of src merged into it, and what was copied before a failure
+// stays, since dst holds data of its own that cannot be told apart.
+func copyTo(src, dst string) error {
+	if _, err := os.Lstat(dst); !errors.Is(err, os.ErrNotExist) {
+		return cp.Copy(src, dst)
+	}
+
+	tmp, err := os.MkdirTemp(filepath.Dir(dst), "."+filepath.Base(dst)+".gomi-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+
+	staged := filepath.Join(tmp, filepath.Base(dst))
+	if err := cp.Copy(src, staged); err != nil {
+		return err
+	}
+	return os.Rename(staged, dst)
 }
 
 // CreateWithBackup creates a new file while preserving the old one as a backup.
