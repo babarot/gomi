@@ -28,7 +28,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   permanently delete main.go, 72B?  y delete · esc keep
-  space back • n next • p prev • ? more
+  esc back • n next • p prev • ? more
 -- styles --
 L1 1-79 fg=#999999
 L2 0-80 fg=#999999
@@ -64,4 +64,4 @@ L29 38-44 fg=#626262
 L29 45-46 fg=#999999
 L29 47-50 fg=#ad58b4 bold
 L29 51-55 fg=#626262
-L30 2-39 fg=#999999
+L30 2-37 fg=#999999

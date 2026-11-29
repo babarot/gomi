@@ -1,6 +1,6 @@
 // The rows of the list and the lines around it (view_list.go).
 import { env } from './env.js';
-import { ELL, sw, truncate, spaces, padR, padL, shortPath, width, cutSegs, fg } from './text.js';
+import { ELL, sw, truncate, spaces, padR, padL, shortPath, width, cutSegs, ellipsize, fg } from './text.js';
 import { hhmm, janD, dayLabel, shortAgo, compactBytes, plural } from './time.js';
 import { query, fuzzy, shown } from './list.js';
 
@@ -187,19 +187,21 @@ export function countLine(m, rs, n, W) {
   return [['  ' + truncate(s, W - 2, ELL), fg(env.P.Description)]];
 }
 
-// helpLine is bubbles' help.ShortHelpView at the width the UI gives it
+// helpLine is bubbles' help.ShortHelpView at the width the UI gives it,
+// cut to W: once no ellipsis fits after the keys, bubbles goes on adding
+// them, and gomi cuts the line (helpView)
 export function helpLine(m, W) {
   const P = env.P;
-  const list = [['↑/k', 'up'], ['↓/j', 'down'], ['enter', 'restore'], ['space', 'detail'], ['tab', 'select'], ['/', 'filter'], ['v', 'view'], ['?', 'more']];
-  const detail = [['space', 'back'], ['n', 'next'], ['p', 'prev'], ['?', 'more']];
+  const list = [['↑/k', 'up'], ['↓/j', 'down'], ['enter', 'restore'], ['space', 'select'], ['/', 'filter'], ['v', 'view'], ['?', 'more']];
+  const detail = [['esc', 'back'], ['n', 'next'], ['p', 'prev'], ['?', 'more']];
   const max = W - 2; let total = 0; const segs = [['  ', {}]];
   for (const [k, d] of m.detail ? detail : list) {
     const sep = total > 0 ? ' • ' : '';
     const w = sep.length + k.length + 1 + d.length;
-    if (total + w > max) { if (total + 2 < max) segs.push([' …', fg(P.HelpEllipsis)]); break; }
+    if (total + w > max && total + 2 < max) { segs.push([' …', fg(P.HelpEllipsis)]); break; }
     if (sep) segs.push([sep, fg(P.HelpSeparator)]);
     segs.push([k, fg(P.HelpKey)], [' ' + d, fg(P.HelpDesc)]);
     total += w;
   }
-  return segs;
+  return ellipsize(segs, W);
 }

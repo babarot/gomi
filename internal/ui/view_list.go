@@ -627,7 +627,9 @@ func (m Model) helpView() string {
 	if m.state.current == DetailView {
 		keyMap = m.keyMap.AsDetailKeyMap()
 	}
-	return lipgloss.NewStyle().PaddingLeft(2).Render(m.help.View(keyMap))
+	// bubbles' help stops cutting the keys once no ellipsis fits after
+	// them, so the line is cut to the width here too
+	return ansi.Truncate(lipgloss.NewStyle().PaddingLeft(2).Render(m.help.View(keyMap)), m.width, ellipsis)
 }
 
 // sortMenuView is the picker's sort menu: the orders, numbered, the one in

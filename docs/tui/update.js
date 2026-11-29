@@ -1,15 +1,15 @@
 // What a key does in the TUI (update.go). update changes the state and
 // returns what has to happen outside it, as a tea.Cmd would: restore files,
 // or quit with a message; nothing when the TUI goes on.
-import { VIEWS, SORTS, rows, keyOf, fixCursor, find, currentRow, currentFile, setView, move, moveFile, foldOf, select, unselect } from './list.js';
+import { VIEWS, SORTS, rows, keyOf, fixCursor, find, currentRow, currentFile, setView, move, moveFile, foldOf, select } from './list.js';
 import { env } from './env.js';
 import { layout } from './layout.js';
 
 // chosen is what enter restores: the selected files, or the row's
 const chosen = (m, r) => (m.sel.size ? m.files.filter(f => m.sel.has(f.id)) : !r ? [] : r.kind === 'fold' ? r.files : [r.file]);
 
-// update handles key k (a KeyboardEvent key, ' ' for space, BackTab for
-// shift+tab, ctrl+c) in a TUI W by H
+// update handles key k (a KeyboardEvent key, ' ' for space, ctrl+c) in a
+// TUI W by H. No key opens the detail view for now (openDetail does).
 export function update(m, k, W, H) {
   m.status = '';
   if (m.overlay === 'help') { if (['?', 'Escape', 'q'].includes(k)) m.overlay = null; return null; }
@@ -35,12 +35,7 @@ export function update(m, k, W, H) {
         else if (r) { const key = foldOf(m, r.file); m.open[m.view + ':' + key] = false; find(m, 'fold:' + key); }
       } else move(m, -page);
       break;
-    case ' ':
-      if (r && r.kind === 'fold') m.open[m.view + ':' + r.key] = !r.open;
-      else if (r) { m.detail = true; m.vy = 0; }
-      break;
-    case 'Tab': select(m); break;
-    case 'BackTab': unselect(m); break;
+    case ' ': select(m); break;
     case 'Enter': { const files = chosen(m, r); return files.length ? { restore: files } : null; }
     case '/': m.filtering = true; break;
     case 'v': setView(m, VIEWS[(VIEWS.indexOf(m.view) + 1) % VIEWS.length]); break;
@@ -80,7 +75,6 @@ function filterKey(m, k) {
   } else if (k === 'Backspace') { m.filter = m.filter.slice(0, -1); m.cursor = 0; }
   else if (k === 'ArrowDown') move(m, 1);
   else if (k === 'ArrowUp') move(m, -1);
-  else if (k === 'Tab') select(m);
   else if (k.length === 1) { m.filter += k; m.cursor = 0; fixCursor(m, rows(m)); }
   return null;
 }
@@ -94,8 +88,7 @@ function detailKey(m, k) {
     case 'u': m.vy = Math.max(0, m.vy - 10); break;
     case 'n': moveFile(m, 1); break;
     case 'p': moveFile(m, -1); break;
-    case ' ': case 'Escape': m.detail = false; m.vy = 0; break;
-    case 'Tab': select(m); break;
+    case 'Escape': m.detail = false; m.vy = 0; break;
     case 'Enter': { const f = currentFile(m); if (f) return { restore: chosen(m, { kind: 'file', file: f }) }; break; }
     case '?': m.overlay = 'help'; break;
     case 'q': return { quit: 'bye!' };

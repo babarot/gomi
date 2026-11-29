@@ -36,12 +36,6 @@ Type "gomi -b" Sleep 350ms Enter Sleep 2s
 Down@400ms 4
 Sleep 1s
 
-# The preview of a file in full
-Space Sleep 2s
-Down@200ms 3
-Sleep 500ms
-Space Sleep 1s
-
 # Every file, by the places they were deleted from, then by command
 Type "." Sleep 2s
 Type "v" Sleep 2s
@@ -52,12 +46,13 @@ Type "v" Sleep 2.5s
 # The picker: type part of a name
 Type "v" Sleep 1s
 Type@150ms "dbg" Sleep 1.5s
-Tab Sleep 500ms
 Escape Sleep 300ms
+Space Sleep 500ms
 Type "/" Sleep 300ms
 Backspace@150ms 3
 Type@150ms "scr" Sleep 1s
-Tab Sleep 500ms
+Escape Sleep 300ms
+Space Sleep 500ms
 Enter Sleep 1s
 Type "y" Sleep 500ms
 Type "y" Sleep 1.5s

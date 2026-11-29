@@ -328,22 +328,6 @@ func (m Model) updateListView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.list.toggle(false, t)
 		return m, nil
 
-	case key.Matches(msg, m.keyMap.List.DeSelect):
-		if onFile {
-			m.selection.Remove(file)
-			m.list.move(-1, t)
-		}
-		return m, nil
-
-	case key.Matches(msg, m.keyMap.List.Space):
-		switch {
-		case onFold:
-			m.list.toggle(!r.open, t)
-		case onFile:
-			return m, func() tea.Msg { return newShowDetailMsg(file) }
-		}
-		return m, nil
-
 	case key.Matches(msg, m.keyMap.List.Esc):
 		switch {
 		case m.list.filter.Value() != "":
@@ -424,7 +408,7 @@ func (m Model) updateFilter(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.list.filtering = false
 			m.list.filter.Blur()
 			return m, nil
-		case key.Matches(msg, m.keyMap.List.Enter), key.Matches(msg, m.keyMap.List.Select), key.Matches(msg, m.keyMap.List.DeSelect):
+		case key.Matches(msg, m.keyMap.List.Enter):
 			m.list.filtering = false
 			next, cmd := m.updateListView(msg)
 			if nm, ok := next.(Model); ok {
@@ -514,7 +498,7 @@ func (m Model) updateDetailView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case key.Matches(msg, m.keyMap.Detail.Esc), key.Matches(msg, m.keyMap.Detail.Space):
+	case key.Matches(msg, m.keyMap.Detail.Esc):
 		// the pane beside the list is smaller than the detail view
 		m.state.SetView(ListView)
 		return m.followCursor(nil)

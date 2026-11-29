@@ -28,7 +28,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   permanently delete 2 files, 166B?  y delete · esc keep
-  space back • n next • p prev • ? more
+  esc back • n next • p prev • ? more
 -- styles --
 L1 1-79 fg=#4d4d4d
 L2 0-80 fg=#4d4d4d
@@ -64,4 +64,4 @@ L29 39-45 fg=#777777
 L29 46-47 fg=#3c3c3c
 L29 48-51 fg=#ad58b4 bold
 L29 52-56 fg=#777777
-L30 2-39 fg=#4d4d4d
+L30 2-37 fg=#4d4d4d

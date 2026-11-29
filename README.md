@@ -74,15 +74,15 @@ This opens the trash under the prompt, using the rows below it (see `ui.height`)
           └ config.yaml                ~/projects/gomi                    34B !
 ```
 
-- `enter` restores the file under the cursor, or the selected files. `tab` selects and `shift+tab` de-selects.
-- `space` opens the preview of the file in full; `n` and `p` move to the next and previous file there. When the terminal is wide enough, the list shows a preview on its right as well (see `ui.preview.position`).
+- `enter` restores the file under the cursor, or the selected files. `space` selects the file under the cursor, or every file of a directory or a batch; pressing it again drops them.
+- When the terminal is wide enough, the list shows a preview of the file under the cursor on its right (see `ui.preview.position`).
 - `/` narrows the list by name or by the directory a file was deleted from. `esc` clears what was typed, then the selection.
 - `.` switches between the files deleted in the current directory and every file. The list starts with the files deleted here when there are any (see `ui.scope`).
 - `v` goes to the next view:
   - `recent`: the files by the day they were deleted, the files deleted by one command drawn together
-  - `places`: the files by the directory they were deleted from; `l` and `h` (or `space`) open and close a directory
-  - `batches`: the files by the command that deleted them; `l` and `h` (or `space`) open and close a batch
-  - `picker`: one row a file, typing to find it as in fzf; `esc` hands the keys to the list and `s` chooses the order
+  - `places`: the files by the directory they were deleted from; `l` and `h` open and close a directory
+  - `batches`: the files by the command that deleted them; `l` and `h` open and close a batch
+  - `picker`: one row a file, typing to find it as in fzf; `esc` hands the keys to the list, where `space` selects and `s` chooses the order
 - `?` shows every key.
 - A click puts the cursor on a file, a click on `view:` in the header goes to the next view as `v` does, and the wheel moves the cursor in the list and scrolls the preview under the pointer. This works while typing in the filter too, keeping what was typed. Dragging the edge of the preview beside the list resizes it, and a double click on the edge puts it back; the size is kept for the next launch in `$XDG_STATE_HOME/gomi/state.json` (`~/.local/state/gomi/state.json`). Restoring and deleting stay on keys. While gomi takes the mouse, hold Shift (Option in some terminals) to select text on the screen.
 

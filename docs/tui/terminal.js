@@ -183,6 +183,12 @@ export function createTerminal(opts = {}) {
     on(ev, fn) { listeners[ev].push(fn); },
 
     key,
+    // openDetail opens the detail view on the file under the cursor, as no
+    // key does for now
+    openDetail() {
+      const m = s.tui;
+      if (m && currentFile(m)) { m.detail = true; m.vy = 0; readPreview(); emit('change'); }
+    },
     run: open,                                   // rm -b, as if typed
     quit: () => { if (s.mode === 'tui') quit('bye!'); },
     echo,                                        // a command at the prompt, not run

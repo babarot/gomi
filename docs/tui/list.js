@@ -183,13 +183,8 @@ export function scroll(m, rs, n) {
 // select selects the file on the cursor, or a fold's files, and moves down
 export function select(m) {
   const r = currentRow(m); if (!r) return;
-  (r.kind === 'fold' ? r.files : [r.file]).forEach(f => m.sel.add(f.id));
+  const files = r.kind === 'fold' ? r.files : [r.file];
+  const all = files.every(f => m.sel.has(f.id));
+  files.forEach(f => (all ? m.sel.delete(f.id) : m.sel.add(f.id)));
   move(m, 1);
-}
-
-// unselect unselects the file on the cursor and moves up
-export function unselect(m) {
-  const r = currentRow(m); if (!r || r.kind !== 'file') return;
-  m.sel.delete(r.file.id);
-  move(m, -1);
 }

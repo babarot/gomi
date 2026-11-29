@@ -28,7 +28,7 @@
 
   0 files
 
-  ↑/k up • ↓/j down • enter restore • space detail • tab select • / filter …
+  ↑/k up • ↓/j down • enter restore • space select • / filter • v view • ? more
 -- styles --
 L1 1-5 fg=#ad58b4 bold
 L1 7-29 fg=#777777
@@ -48,9 +48,11 @@ L30 36-37 fg=#3c3c3c
 L30 38-43 fg=#626262
 L30 44-50 fg=#4a4a4a
 L30 51-52 fg=#3c3c3c
-L30 53-56 fg=#626262
-L30 57-63 fg=#4a4a4a
-L30 64-65 fg=#3c3c3c
-L30 66-67 fg=#626262
-L30 68-74 fg=#4a4a4a
-L30 75-76 fg=#3c3c3c
+L30 53-54 fg=#626262
+L30 55-61 fg=#4a4a4a
+L30 62-63 fg=#3c3c3c
+L30 64-65 fg=#626262
+L30 66-70 fg=#4a4a4a
+L30 71-72 fg=#3c3c3c
+L30 73-74 fg=#626262
+L30 75-79 fg=#4a4a4a
