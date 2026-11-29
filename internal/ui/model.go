@@ -173,6 +173,8 @@ func NewModel(t trash.Trash, files []*trash.File, opts RenderOptions) Model {
 		m.paneW, m.paneH = opts.Layout.PaneWidth(), opts.Layout.PaneHeight()
 	}
 	m.list.sizeOf = m.knownSize
+	sizes := m.sizes
+	m.list.sizeCount = func() int { return len(sizes) }
 	m.list.home = home
 	// Until the terminal reports its background, assume a dark one
 	m.setBackground(true)

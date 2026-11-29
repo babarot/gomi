@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -9,6 +10,8 @@ import (
 	"unicode"
 
 	"charm.land/bubbles/v2/textinput"
+
+	"github.com/babarot/gomi/internal/trash"
 )
 
 // The views, the ways the list lays out the files
@@ -61,10 +64,27 @@ func (l fileList) sortFiles(files []File) {
 	if l.sort == 0 {
 		return
 	}
-	less := sortOrders[l.sort].less
 	if l.sort == sortBySize {
-		less = func(a, b File) bool { return l.sizeKey(a) > l.sizeKey(b) }
+		// each size is looked up once, not at every comparison
+		keyed := make([]struct {
+			f File
+			n int64
+		}, len(files))
+		for i, f := range files {
+			keyed[i].f, keyed[i].n = f, l.sizeKey(f)
+		}
+		slices.SortStableFunc(keyed, func(a, b struct {
+			f File
+			n int64
+		}) int {
+			return cmp.Compare(b.n, a.n)
+		})
+		for i := range keyed {
+			files[i] = keyed[i].f
+		}
+		return
 	}
+	less := sortOrders[l.sort].less
 	slices.SortStableFunc(files, func(a, b File) int {
 		switch {
 		case less(a, b):
@@ -128,6 +148,11 @@ type fileList struct {
 	// pinned are the files the delete confirmation asks about; they stay
 	// in the list whatever the filter says while it is open
 	pinned []File
+	// sizeCount is how many sizes are known so far, which only grows; with
+	// openVer, it tells the cache when to lay the rows out again
+	sizeCount func() int
+	openVer   int
+	cache     *listCache
 
 	cursor int // the row the cursor is on; never a day heading
 	top    int // the first row shown
@@ -193,7 +218,68 @@ const (
 func newFileList() fileList {
 	ti := textinput.New()
 	ti.Prompt = filterPrompt
-	return fileList{filter: ti, view: viewGroup, open: map[string]bool{}}
+	return fileList{filter: ti, view: viewGroup, open: map[string]bool{}, cache: &listCache{}}
+}
+
+// listCache keeps the last rows and files shown, for as long as nothing
+// they are laid out from changes. The list is asked for its rows several
+// times for each key and each frame (the cursor, the preview, the view),
+// and laying out thousands of files each time made the UI lag.
+type listCache struct {
+	key   listKey
+	rows  []row
+	shown []File
+	// rowsOK and shownOK say rows and shown are of key
+	rowsOK, shownOK bool
+}
+
+// listKey is everything the rows and the files shown are laid out from.
+// The files change only with setFiles, the folds opened only with setView
+// and toggle (openVer), and the sizes only grow (sizes). The minute is in
+// it for deleted:, which goes by how long ago a file was deleted, and for
+// the days of group.
+type listKey struct {
+	view, filter, cwd string
+	sort              int
+	scoped            bool
+	files             *File
+	nfiles            int
+	openVer           int
+	pinned            int
+	firstPinned       *trash.File
+	sizes             int
+	minute            int64
+}
+
+func (l fileList) cacheKey(now time.Time) listKey {
+	k := listKey{
+		view: l.view, filter: l.filter.Value(), cwd: l.cwd, sort: l.sort, scoped: l.scoped,
+		nfiles: len(l.files), openVer: l.openVer, pinned: len(l.pinned), minute: now.Unix() / 60,
+	}
+	if len(l.files) > 0 {
+		k.files = &l.files[0]
+	}
+	if len(l.pinned) > 0 {
+		k.firstPinned = l.pinned[0].File
+	}
+	if l.sizeCount != nil {
+		k.sizes = l.sizeCount()
+	}
+	return k
+}
+
+// cached gives the cache when it holds what was laid out from k, after
+// emptying it when it does not
+func (l fileList) cached(k listKey) *listCache {
+	// without a count of the sizes, a size coming in could not tell the
+	// cache that the rows changed
+	if l.cache == nil || (l.sizeOf != nil && l.sizeCount == nil) {
+		return nil
+	}
+	if l.cache.key != k {
+		*l.cache = listCache{key: k}
+	}
+	return l.cache
 }
 
 // setFiles replaces the files, keeping the cursor on the file it was on
@@ -238,6 +324,7 @@ func (l *fileList) setView(view string, now time.Time) {
 	if view != viewGroup && len(rows) > 0 && !l.opened(view) {
 		l.open[foldKey(view, rows[0].key)] = true
 		l.open[view] = true // the view was shown
+		l.openVer++
 	}
 	if !onFile {
 		l.cursor = 0
@@ -286,17 +373,41 @@ func (l fileList) matches(f File) bool {
 
 // shown returns the files the filter keeps, newest first.
 func (l fileList) shown() []File {
-	var out []File
+	c := l.cached(l.cacheKey(now()))
+	if c != nil && c.shownOK {
+		return slices.Clone(c.shown) // callers sort it in place
+	}
+	// the filter is read once, not for every file
+	q := l.parsed()
+	out := make([]File, 0, len(l.files))
 	for _, f := range l.files {
-		if l.matches(f) {
+		if l.matchesQuery(f, q) {
 			out = append(out, f)
 		}
+	}
+	if c != nil {
+		c.shown, c.shownOK = out, true
+		return slices.Clone(out)
 	}
 	return out
 }
 
-// rows lays out the files the filter keeps, by the view
+// rows lays out the files the filter keeps, by the view. It is laid out
+// again only when something it is laid out from has changed (listCache).
 func (l fileList) rows(now time.Time) []row {
+	c := l.cached(l.cacheKey(now))
+	if c != nil && c.rowsOK {
+		return c.rows
+	}
+	rows := l.layout(now)
+	if c != nil {
+		c.rows, c.rowsOK = rows, true
+	}
+	return rows
+}
+
+// layout lays out the files the filter keeps, by the view
+func (l fileList) layout(now time.Time) []row {
 	switch l.view {
 	case viewBatches:
 		return l.foldRows()
@@ -328,6 +439,7 @@ func (l fileList) foldRows() []row {
 		total int
 		files []File
 	}
+	q := l.parsed()
 	var folds []*fold
 	byKey := map[string]*fold{}
 	for _, f := range l.files {
@@ -339,7 +451,7 @@ func (l fileList) foldRows() []row {
 			folds = append(folds, g)
 		}
 		g.total++
-		if l.matches(f) {
+		if l.matchesQuery(f, q) {
 			g.files = append(g.files, f)
 		}
 	}
@@ -348,7 +460,16 @@ func (l fileList) foldRows() []row {
 		for _, g := range folds {
 			l.sortFiles(g.files)
 		}
-		slices.SortStableFunc(folds, func(a, b *fold) int { return l.cmpFolds(a.files, b.files) })
+		if l.sort == sortBySize {
+			// each run's size is added up once, not at every comparison
+			size := map[*fold]int64{}
+			for _, g := range folds {
+				size[g] = l.totalSize(g.files)
+			}
+			slices.SortStableFunc(folds, func(a, b *fold) int { return cmp.Compare(size[b], size[a]) })
+		} else {
+			slices.SortStableFunc(folds, func(a, b *fold) int { return l.cmpFolds(a.files, b.files) })
+		}
 	}
 	var rows []row
 	for _, g := range folds {
@@ -366,40 +487,33 @@ func (l fileList) foldRows() []row {
 
 // cmpFolds orders two runs of batches, the files of each the filter keeps,
 // by the chosen order: by their newest or oldest file, by their first name,
-// by the size of their files together, a run with none sized yet last, or
-// by the directory they were deleted from. The files are in the chosen
-// order already.
+// or by the directory they were deleted from. The files are in the chosen
+// order already. By size, foldRows orders them by totalSize.
 func (l fileList) cmpFolds(a, b []File) int {
 	switch l.sort {
 	case 1:
 		return oldest(a).Compare(oldest(b))
 	case 2:
 		return strings.Compare(strings.ToLower(a[0].Name), strings.ToLower(b[0].Name))
-	case sortBySize:
-		size := func(files []File) int64 {
-			total, known := int64(0), false
-			for _, f := range files {
-				if n := l.sizeKey(f); n >= 0 {
-					total, known = total+n, true
-				}
-			}
-			if !known {
-				return -1
-			}
-			return total
-		}
-		sa, sb := size(a), size(b)
-		switch {
-		case sa > sb:
-			return -1
-		case sa < sb:
-			return 1
-		}
-		return 0
 	case sortByFrom:
 		return strings.Compare(filepath.Dir(a[0].OriginalPath), filepath.Dir(b[0].OriginalPath))
 	}
 	return newest(b).Compare(newest(a))
+}
+
+// totalSize is the size of files together as far as it is known, -1 when
+// none of them is sized yet, so that such a run goes last
+func (l fileList) totalSize(files []File) int64 {
+	total, known := int64(0), false
+	for _, f := range files {
+		if n := l.sizeKey(f); n >= 0 {
+			total, known = total+n, true
+		}
+	}
+	if !known {
+		return -1
+	}
+	return total
 }
 
 // toggle opens or closes the fold the cursor is on, or closes the one the
@@ -412,9 +526,11 @@ func (l *fileList) toggle(open bool, now time.Time) {
 	switch {
 	case r.kind == rowFold:
 		l.open[foldKey(l.view, r.key)] = open
+		l.openVer++
 	case r.kind == rowFile && !open:
 		k := l.foldOf(r.file)
 		l.open[foldKey(l.view, k)] = false
+		l.openVer++
 		l.find("fold:"+k, now)
 	}
 }
@@ -482,8 +598,24 @@ func (l fileList) groupRows(now time.Time) []row {
 	}
 	var groups []*group
 	byName := map[string]*group{}
+	// a day's heading is written once for each day, not for each file
+	days := map[int]string{}
+	loc := now.Location()
+	band := func(f File) string {
+		if l.sort > 1 {
+			return l.band(f, now)
+		}
+		t := f.DeletedAt.In(loc)
+		key := t.Year()*1000 + t.YearDay()
+		name, ok := days[key]
+		if !ok {
+			name = dayLabel(f.DeletedAt, now)
+			days[key] = name
+		}
+		return name
+	}
 	for _, f := range l.shown() {
-		name := l.band(f, now)
+		name := band(f)
 		g := byName[name]
 		if g == nil {
 			g = &group{name: name}
@@ -496,15 +628,15 @@ func (l fileList) groupRows(now time.Time) []row {
 		l.sortFiles(g.files)
 	}
 	slices.SortStableFunc(groups, func(a, b *group) int { return l.cmpBands(a.name, a.files, b.name, b.files) })
-	days := l.sort <= 1
+	byDay := l.sort <= 1
 	var rows []row
 	for _, g := range groups {
 		files := g.files
 		rows = append(rows, row{kind: rowDay, day: g.name, files: files})
 		for i, f := range files {
-			first := !days || i == 0 || !sameRun(files[i-1], f)
-			last := !days || i == len(files)-1 || !sameRun(files[i+1], f)
-			rows = append(rows, row{kind: rowFile, file: f, first: first, last: last, batch: !first || !last, dated: !days})
+			first := !byDay || i == 0 || !sameRun(files[i-1], f)
+			last := !byDay || i == len(files)-1 || !sameRun(files[i+1], f)
+			rows = append(rows, row{kind: rowFile, file: f, first: first, last: last, batch: !first || !last, dated: !byDay})
 		}
 	}
 	return rows
