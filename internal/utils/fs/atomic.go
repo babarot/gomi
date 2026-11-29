@@ -3,6 +3,7 @@ package fs
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -67,13 +68,30 @@ func copyTo(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	defer removeCopy(tmp)
 
 	staged := filepath.Join(tmp, filepath.Base(dst))
 	if err := cp.Copy(src, staged); err != nil {
 		return err
 	}
 	return os.Rename(staged, dst)
+}
+
+// removeCopy removes the temporary directory of copyTo with what was
+// copied into it. The copy gives directories the mode of the source, and a
+// read-only one keeps its entries from being removed, so the directories
+// are made writable first. They are all copies made by copyTo, never the
+// source.
+func removeCopy(tmp string) {
+	_ = filepath.WalkDir(tmp, func(path string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			_ = os.Chmod(path, 0700)
+		}
+		return nil
+	})
+	if err := os.RemoveAll(tmp); err != nil {
+		slog.Warn("failed to remove a partial copy", "path", tmp, "error", err)
+	}
 }
 
 // CreateWithBackup creates a new file while preserving the old one as a backup.

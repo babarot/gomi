@@ -352,6 +352,44 @@ func TestMove_CopyFallbackFailureLeavesNothing(t *testing.T) {
 	assertOnly(t, dir, "locked")
 }
 
+// A read-only directory copied before the failure is cleaned up too: the
+// copy gives it the source's mode, which keeps its entries from being
+// removed
+func TestMove_CopyFallbackFailureRemovesReadOnlyDirs(t *testing.T) {
+	skipUnlessPermissionsApply(t)
+	dir := createTempDir(t)
+	parent := filepath.Join(dir, "locked")
+	src := newSourceDir(t, parent)
+	ro := filepath.Join(src, "a-ro")
+	if err := os.MkdirAll(filepath.Join(ro, "deep"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	createTestFile(t, filepath.Join(ro, "deep", "c.txt"), "c")
+	for _, d := range []string{filepath.Join(ro, "deep"), ro} {
+		if err := os.Chmod(d, 0555); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(ro, 0755)
+		_ = os.Chmod(filepath.Join(ro, "deep"), 0755)
+	})
+	unreadable := filepath.Join(src, "z.txt")
+	createTestFile(t, unreadable, "z")
+	if err := os.Chmod(unreadable, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(unreadable, 0644) })
+	dst := filepath.Join(dir, "dst")
+	lockDir(t, parent)
+
+	if err := Move(src, dst, true); err == nil {
+		t.Fatal("Move() succeeded, want an error")
+	}
+	assertFile(t, filepath.Join(ro, "deep", "c.txt"), "c")
+	assertOnly(t, dir, "locked")
+}
+
 // assertOnly fails unless dir holds just the entries names
 func assertOnly(t *testing.T, dir string, names ...string) {
 	t.Helper()
