@@ -291,3 +291,23 @@ func (k KeyMap) AsDetailKeyMap() KeyMap {
 	}
 	return newMap
 }
+
+// AsFilterKeyMap returns a KeyMap that shows the keys of the filter while
+// typing in it: in the picker, enter restores and esc hands the keys to the
+// list; elsewhere enter keeps what was typed and esc clears it
+func (k KeyMap) AsFilterKeyMap(picker bool) KeyMap {
+	enter, esc := "apply", "clear"
+	if picker {
+		enter, esc = "restore", "list"
+	}
+	bindings := []key.Binding{
+		key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", enter)),
+		key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", esc)),
+		key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "complete")),
+		key.NewBinding(key.WithKeys("up", "down"), key.WithHelp("↑/↓", "move")),
+	}
+	newMap := k
+	newMap.shortHelp = func() []key.Binding { return bindings }
+	newMap.fullHelp = func() [][]key.Binding { return [][]key.Binding{bindings} }
+	return newMap
+}

@@ -45,7 +45,7 @@ func (m Model) nameStyle(c styles.Color, doomed bool) lipgloss.Style {
 func (m Model) listView() string {
 	lines := []string{m.dimWhileConfirming(m.headerLine())}
 	if m.list.filtering || m.list.filter.Value() != "" {
-		lines = append(lines, m.dimWhileConfirming(" "+m.list.filter.View()))
+		lines = append(lines, m.dimWhileConfirming(m.filterView()))
 	}
 	l := m.listLayout()
 	n := l.rows
@@ -476,29 +476,34 @@ func (m Model) nameCell(f File, w int, on func(lipgloss.Style) lipgloss.Style) s
 		// underline still shows what the filter matched
 		match = base.Underline(true)
 	}
-	q := m.list.query()
+	q := m.list.parsed()
+	hit := map[int]bool{}
 	if m.list.view == viewPicker {
-		// the letters of the filter, wherever they are in the name
-		hit := map[int]bool{}
-		for _, i := range fuzzyRunes(name, q) {
+		// the letters of the words, wherever they are in the name
+		for _, i := range fuzzyRunes(name, q.Text()) {
 			hit[i] = true
 		}
-		var b strings.Builder
-		for i, c := range []rune(name) {
-			if hit[i] {
-				b.WriteString(match.Render(string(c)))
-			} else {
-				b.WriteString(base.Render(string(c)))
+	} else {
+		// the words, and the values of name:, where they are in the name
+		for _, w := range append([]string{q.Text()}, q.Name...) {
+			i, n := matchRunes(name, w)
+			for j := i; j < i+n; j++ {
+				hit[j] = true
 			}
 		}
-		return b.String()
 	}
-	i, n := matchRunes(name, q)
-	if n == 0 {
+	if len(hit) == 0 {
 		return base.Render(name)
 	}
-	r := []rune(name)
-	return base.Render(string(r[:i])) + match.Render(string(r[i:i+n])) + base.Render(string(r[i+n:]))
+	var b strings.Builder
+	for i, c := range []rune(name) {
+		if hit[i] {
+			b.WriteString(match.Render(string(c)))
+		} else {
+			b.WriteString(base.Render(string(c)))
+		}
+	}
+	return b.String()
 }
 
 // matchRunes finds q, lowercased, in s ignoring case, and returns where it
@@ -624,8 +629,11 @@ func (m Model) statusLine() string {
 // helpView is the key help at the bottom
 func (m Model) helpView() string {
 	keyMap := m.keyMap.AsListKeyMap()
-	if m.state.current == DetailView {
+	switch {
+	case m.state.current == DetailView:
 		keyMap = m.keyMap.AsDetailKeyMap()
+	case m.list.filtering:
+		keyMap = m.keyMap.AsFilterKeyMap(m.list.view == viewPicker)
 	}
 	// bubbles' help stops cutting the keys once no ellipsis fits after
 	// them, so the line is cut to the width here too

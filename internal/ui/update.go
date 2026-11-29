@@ -438,6 +438,14 @@ func (m Model) updateFilter(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "down":
 		m.list.move(1, t)
 		return m, nil
+	case "tab":
+		before := m.list.filter.Value()
+		m.list.complete()
+		if m.list.filter.Value() != before {
+			m.list.top = 0
+			m.list.toStart(t)
+		}
+		return m, nil
 	}
 	before := m.list.filter.Value()
 	var cmd tea.Cmd
@@ -544,9 +552,18 @@ func (m Model) views() []string {
 	return m.config.Views
 }
 
-// openDeleteConfirm opens the confirmation for deleting files
+// openDeleteConfirm opens the confirmation for deleting files; they stay
+// in the list while it is open, whatever the filter says
 func (m *Model) openDeleteConfirm(files []File) {
 	m.state.OpenConfirm(files)
+	m.list.pinned = files
+}
+
+// closeConfirm closes the confirmation and lets the filter drop the files
+// it asked about again
+func (m *Model) closeConfirm() {
+	m.state.CloseConfirm()
+	m.list.pinned = nil
 }
 
 // deleteConfirmed deletes the files the confirmation was opened for and
@@ -568,11 +585,11 @@ func (m *Model) deleteConfirmed() tea.Cmd {
 func (m Model) updateConfirmView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keyMap.Confirm.Yes):
-		m.state.CloseConfirm()
+		m.closeConfirm()
 		return m, m.deleteConfirmed()
 
 	case key.Matches(msg, m.keyMap.Confirm.No):
-		m.state.CloseConfirm()
+		m.closeConfirm()
 		return m, nil
 
 	case key.Matches(msg, m.keyMap.Common.Quit):

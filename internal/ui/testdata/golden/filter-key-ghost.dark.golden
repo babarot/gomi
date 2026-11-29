@@ -1,0 +1,50 @@
+-- screen --
+ gomi  12 in the trash · 1.7K                                      view: recent
+ / size:
+  No files match "si"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  0 of 12 files
+
+  enter apply • esc clear • tab complete • ↑/↓ move
+-- styles --
+L1 1-5 fg=#ad58b4 bold
+L1 7-79 fg=#777777
+L2 1-2 fg=#7aa2f7 bold
+L2 5-6 fg=c7 reverse
+L2 6-8 fg=#777777
+L3 2-21 fg=#777777
+L28 2-15 fg=#777777
+L30 2-7 fg=#626262
+L30 8-13 fg=#4a4a4a
+L30 14-15 fg=#3c3c3c
+L30 16-19 fg=#626262
+L30 20-25 fg=#4a4a4a
+L30 26-27 fg=#3c3c3c
+L30 28-31 fg=#626262
+L30 32-40 fg=#4a4a4a
+L30 41-42 fg=#3c3c3c
+L30 43-46 fg=#626262
+L30 47-51 fg=#4a4a4a

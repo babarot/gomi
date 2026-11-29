@@ -1,7 +1,7 @@
 // What a key does in the TUI (update.go). update changes the state and
 // returns what has to happen outside it, as a tea.Cmd would: restore files,
 // or quit with a message; nothing when the TUI goes on.
-import { VIEWS, SORTS, rows, keyOf, fixCursor, find, currentRow, currentFile, setView, move, moveFile, foldOf, select } from './list.js';
+import { VIEWS, SORTS, rows, keyOf, fixCursor, find, currentRow, currentFile, setView, move, moveFile, foldOf, select, complete } from './list.js';
 import { env } from './env.js';
 import { layout } from './layout.js';
 
@@ -75,6 +75,7 @@ function filterKey(m, k) {
   } else if (k === 'Backspace') { m.filter = m.filter.slice(0, -1); m.cursor = 0; }
   else if (k === 'ArrowDown') move(m, 1);
   else if (k === 'ArrowUp') move(m, -1);
+  else if (k === 'Tab') { const before = m.filter; complete(m); if (m.filter !== before) { m.cursor = 0; fixCursor(m, rows(m)); } }
   else if (k.length === 1) { m.filter += k; m.cursor = 0; fixCursor(m, rows(m)); }
   return null;
 }

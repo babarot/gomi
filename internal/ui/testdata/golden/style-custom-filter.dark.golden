@@ -28,7 +28,7 @@
 
   3 of 12 files   ! a file has its name now   + its folder is gone
 
-  ↑/k up • ↓/j down • enter restore • space select • / filter • v view • ? more
+  enter apply • esc clear • tab complete • ↑/↓ move
 -- styles --
 L1 1-5 fg=#c01020 bold
 L1 7-79 fg=#777777
@@ -62,23 +62,14 @@ L8 12-14 fg=#c01040 bold underline
 L8 14-22 fg=#e4e4e4 bold
 L8 39-79 fg=#777777
 L28 2-66 fg=#777777
-L30 2-5 fg=#626262
-L30 6-8 fg=#4a4a4a
-L30 9-10 fg=#3c3c3c
-L30 11-14 fg=#626262
-L30 15-19 fg=#4a4a4a
-L30 20-21 fg=#3c3c3c
-L30 22-27 fg=#626262
-L30 28-35 fg=#4a4a4a
-L30 36-37 fg=#3c3c3c
-L30 38-43 fg=#626262
-L30 44-50 fg=#4a4a4a
-L30 51-52 fg=#3c3c3c
-L30 53-54 fg=#626262
-L30 55-61 fg=#4a4a4a
-L30 62-63 fg=#3c3c3c
-L30 64-65 fg=#626262
-L30 66-70 fg=#4a4a4a
-L30 71-72 fg=#3c3c3c
-L30 73-74 fg=#626262
-L30 75-79 fg=#4a4a4a
+L30 2-7 fg=#626262
+L30 8-13 fg=#4a4a4a
+L30 14-15 fg=#3c3c3c
+L30 16-19 fg=#626262
+L30 20-25 fg=#4a4a4a
+L30 26-27 fg=#3c3c3c
+L30 28-31 fg=#626262
+L30 32-40 fg=#4a4a4a
+L30 41-42 fg=#3c3c3c
+L30 43-46 fg=#626262
+L30 47-51 fg=#4a4a4a

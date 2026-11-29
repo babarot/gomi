@@ -153,6 +153,19 @@ func keyMsg(name string) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Text: name}
 }
 
+// typed is the keys that type s, after the keys before it
+func typed(before []string, s string) []string {
+	keys := append([]string(nil), before...)
+	for _, r := range s {
+		if r == ' ' {
+			keys = append(keys, "space")
+			continue
+		}
+		keys = append(keys, string(r))
+	}
+	return keys
+}
+
 // driver feeds a model messages the way tea.Program does, running the
 // commands they return and feeding their messages back in.
 type driver struct {
@@ -358,6 +371,20 @@ var goldenCases = []goldenCase{
 	{name: "list-filter-typing", keys: []string{"/", "r", "e"}},
 	{name: "list-filter-applied", keys: []string{"/", "r", "e", "enter"}},
 	{name: "list-help", keys: []string{"?"}},
+
+	// filter terms
+	{name: "filter-size", keys: typed([]string{"/"}, "size:>50b")},
+	{name: "filter-size-applied", keys: append(typed([]string{"/"}, "size:>50b"), "enter")},
+	{name: "filter-deleted", keys: typed([]string{"/"}, "deleted:<3d")},
+	{name: "filter-name", keys: typed([]string{"/"}, "name:long")},
+	{name: "filter-key-ghost", keys: typed([]string{"/"}, "si")},
+	{name: "filter-hint", keys: typed([]string{"/"}, "size:>10")},
+	{name: "filter-invalid", keys: typed([]string{"/"}, "size:>10x")},
+	{name: "filter-from-ghost", keys: typed([]string{"/"}, "from:")},
+	{name: "filter-complete", keys: append(typed([]string{"/"}, "fr"), "tab", "tab", "tab")},
+	{name: "filter-words-and-terms", keys: typed([]string{"/"}, "o size:<50b")},
+	{name: "filter-unsized", loading: true, keys: typed([]string{"/"}, "size:>50b")},
+	{name: "picker-terms", opts: withView("picker"), keys: typed(nil, "size:>50b")},
 
 	// detail view
 	{name: "detail-text", keys: []string{"detail"}},

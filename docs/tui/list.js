@@ -4,6 +4,7 @@
 // that deleted it, and origin what restoring it meets: '', 'taken' or 'gone'.
 import { env } from './env.js';
 import { dayLabel } from './time.js';
+import { parse, empty, text, matchTerms, keyRest, boundHint, lastWord, valueTerm, candidates as valueCandidates, KEYS } from './query.js';
 
 export const VIEWS = ['recent', 'places', 'batches', 'picker'];
 export const SORTS = [
@@ -49,14 +50,69 @@ function pickScore(f, q) {
 }
 
 export const query = m => m.filter.trim().toLowerCase();
-function matches(m, f) {
+// words are the words of the filter, without its terms, as the list
+// matches them
+export const words = m => text(parse(m.filter));
+
+// matchesQuery reports whether f is shown under q, the filter read: its
+// words in the name or the directory (in the picker, their letters in
+// order), and its terms holding
+function matchesQuery(m, f, q) {
   if (m.scoped && !here(f)) return false;
-  const q = query(m); if (!q) return true;
-  if (m.view === 'picker') return pickScore(f, q) !== null;
-  return f.name.toLowerCase().includes(q) || f.dir.toLowerCase().includes(q);
+  if (empty(q)) return true;
+  const w = text(q);
+  if (w) {
+    if (m.view === 'picker') { if (pickScore(f, w) === null) return false; }
+    else if (!f.name.toLowerCase().includes(w) && !f.dir.toLowerCase().includes(w)) return false;
+  }
+  return matchTerms(q, { name: f.name, dir: f.dir.replace(/^~/, env.home), shown: f.dir, size: f.size, age: env.now() - f.at });
 }
+const matches = (m, f) => matchesQuery(m, f, parse(m.filter));
 // shown is the files the scope and the filter keep
 export const shown = m => m.files.filter(f => matches(m, f));
+
+// candidates are the values the last word of filter, name: or from:, may
+// be completed to, from the files the rest of it leaves
+function candidates(m, filter) {
+  const word = lastWord(filter), vt = valueTerm(word);
+  if (!vt) return { head: '', cands: [] };
+  const rest = parse(filter.slice(0, filter.length - word.length));
+  const values = m.files.filter(f => matchesQuery(m, f, rest)).map(f => (vt.key === 'from:' ? f.dir : f.name.split(/\s+/)[0]));
+  return valueCandidates(filter, values);
+}
+
+// cycled are the values tab is going round, while it still is
+function cycled(m) {
+  const c = m.cyc; if (!c) return null;
+  const { head, cands } = candidates(m, c.base);
+  return c.at < cands.length && m.filter === head + cands[c.at] ? { head, cands } : null;
+}
+
+// complete fills in what the ghost offers: the rest of a key, a value, and
+// on the next tab the next value
+export function complete(m) {
+  const rest = keyRest(m.filter);
+  if (rest) { m.filter += rest; return; }
+  const c = cycled(m);
+  if (c) { m.cyc.at = (m.cyc.at + 1) % c.cands.length; m.filter = c.head + c.cands[m.cyc.at]; return; }
+  m.cyc = null;
+  const { head, cands } = candidates(m, m.filter);
+  if (cands.length) { m.cyc = { base: m.filter, at: 0 }; m.filter = head + cands[0]; }
+}
+
+// ghost is what shows faint after the cursor while typing
+export function ghost(m) {
+  if (!m.filtering) return '';
+  const v = m.filter;
+  if (v === '') return KEYS.join(' ');
+  const rest = keyRest(v); if (rest) return rest;
+  const h = boundHint(lastWord(v)); if (h) return h;
+  const count = (i, n) => (n < 2 ? '' : ' (' + (i + 1) + '/' + n + ')');
+  const c = cycled(m); if (c) return count(m.cyc.at, c.cands.length);
+  const { cands } = candidates(m, v);
+  if (!cands.length) return '';
+  return [...cands[0]].slice([...valueTerm(lastWord(v)).value].length).join('') + count(0, cands.length);
+}
 
 // rows lays out the files by the view
 export function rows(m) {
@@ -104,7 +160,7 @@ function foldRows(m) {
 }
 
 function pickRows(m) {
-  const q = query(m); let files = shown(m);
+  const q = words(m); let files = shown(m);
   if (!q) files = files.slice().sort(SORTS[m.sort][1]);
   else files = files.slice().sort((a, b) => pickScore(a, q) - pickScore(b, q));
   return files.map(f => ({ kind: 'file', file: f }));

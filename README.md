@@ -76,7 +76,13 @@ This opens the trash under the prompt, using the rows below it (see `ui.height`)
 
 - `enter` restores the file under the cursor, or the selected files. `space` selects the file under the cursor, or every file of a directory or a batch; pressing it again drops them.
 - When the terminal is wide enough, the list shows a preview of the file under the cursor on its right (see `ui.preview.position`).
-- `/` narrows the list by name or by the directory a file was deleted from. `esc` clears what was typed, then the selection.
+- `/` narrows the list by name or by the directory a file was deleted from. `esc` clears what was typed, then the selection. A term looks at one thing only:
+  - `name:iso`: part of the file's name
+  - `from:~/src`: part of the directory it was deleted from
+  - `size:>10GB`: its size, with `>`, `>=`, `<` or `<=` and B, KB, MB, GB or TB (of 1024); a directory still being sized stays until its size is known
+  - `deleted:<7d`: how long ago it was deleted, in m, h, d, w, mo or y
+
+  Two `size:` or `deleted:` terms make a range (`size:>1GB size:<10GB`). While typing, `tab` completes a key and goes round the values of `name:` and `from:` that the rest of the filter leaves, and the faint text after the cursor says what comes next.
 - `.` switches between the files deleted in the current directory and every file. The list starts with the files deleted here when there are any (see `ui.scope`).
 - `v` goes to the next view:
   - `recent`: the files by the day they were deleted, the files deleted by one command drawn together
