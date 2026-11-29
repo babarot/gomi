@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -61,10 +62,27 @@ func (l fileList) sortFiles(files []File) {
 	if l.sort == 0 {
 		return
 	}
-	less := sortOrders[l.sort].less
 	if l.sort == sortBySize {
-		less = func(a, b File) bool { return l.sizeKey(a) > l.sizeKey(b) }
+		// each size is looked up once, not at every comparison
+		keyed := make([]struct {
+			f File
+			n int64
+		}, len(files))
+		for i, f := range files {
+			keyed[i].f, keyed[i].n = f, l.sizeKey(f)
+		}
+		slices.SortStableFunc(keyed, func(a, b struct {
+			f File
+			n int64
+		}) int {
+			return cmp.Compare(b.n, a.n)
+		})
+		for i := range keyed {
+			files[i] = keyed[i].f
+		}
+		return
 	}
+	less := sortOrders[l.sort].less
 	slices.SortStableFunc(files, func(a, b File) int {
 		switch {
 		case less(a, b):
@@ -348,7 +366,16 @@ func (l fileList) foldRows() []row {
 		for _, g := range folds {
 			l.sortFiles(g.files)
 		}
-		slices.SortStableFunc(folds, func(a, b *fold) int { return l.cmpFolds(a.files, b.files) })
+		if l.sort == sortBySize {
+			// each run's size is added up once, not at every comparison
+			size := map[*fold]int64{}
+			for _, g := range folds {
+				size[g] = l.totalSize(g.files)
+			}
+			slices.SortStableFunc(folds, func(a, b *fold) int { return cmp.Compare(size[b], size[a]) })
+		} else {
+			slices.SortStableFunc(folds, func(a, b *fold) int { return l.cmpFolds(a.files, b.files) })
+		}
 	}
 	var rows []row
 	for _, g := range folds {
@@ -366,40 +393,33 @@ func (l fileList) foldRows() []row {
 
 // cmpFolds orders two runs of batches, the files of each the filter keeps,
 // by the chosen order: by their newest or oldest file, by their first name,
-// by the size of their files together, a run with none sized yet last, or
-// by the directory they were deleted from. The files are in the chosen
-// order already.
+// or by the directory they were deleted from. The files are in the chosen
+// order already. By size, foldRows orders them by totalSize.
 func (l fileList) cmpFolds(a, b []File) int {
 	switch l.sort {
 	case 1:
 		return oldest(a).Compare(oldest(b))
 	case 2:
 		return strings.Compare(strings.ToLower(a[0].Name), strings.ToLower(b[0].Name))
-	case sortBySize:
-		size := func(files []File) int64 {
-			total, known := int64(0), false
-			for _, f := range files {
-				if n := l.sizeKey(f); n >= 0 {
-					total, known = total+n, true
-				}
-			}
-			if !known {
-				return -1
-			}
-			return total
-		}
-		sa, sb := size(a), size(b)
-		switch {
-		case sa > sb:
-			return -1
-		case sa < sb:
-			return 1
-		}
-		return 0
 	case sortByFrom:
 		return strings.Compare(filepath.Dir(a[0].OriginalPath), filepath.Dir(b[0].OriginalPath))
 	}
 	return newest(b).Compare(newest(a))
+}
+
+// totalSize is the size of files together as far as it is known, -1 when
+// none of them is sized yet, so that such a run goes last
+func (l fileList) totalSize(files []File) int64 {
+	total, known := int64(0), false
+	for _, f := range files {
+		if n := l.sizeKey(f); n >= 0 {
+			total, known = total+n, true
+		}
+	}
+	if !known {
+		return -1
+	}
+	return total
 }
 
 // toggle opens or closes the fold the cursor is on, or closes the one the
