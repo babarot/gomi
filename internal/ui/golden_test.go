@@ -360,31 +360,39 @@ var goldenCases = []goldenCase{
 	{name: "confirm-list", opts: withDelete, keys: []string{"D"}},
 	{name: "confirm-detail", opts: withDelete, keys: []string{"space", "D"}},
 	{name: "confirm-detail-selected", opts: withDelete, keys: []string{"tab", "tab", "space", "D"}},
-	{name: "confirm-yes-empty", opts: withDelete, keys: []string{"tab", "tab", "tab", "D"}},
-	{name: "confirm-yes-partial", opts: withDelete, keys: []string{"tab", "tab", "tab", "D", "Y", "E"}},
-	{name: "confirm-yes-complete", opts: withDelete, keys: []string{"tab", "tab", "tab", "D", "Y", "E", "S"}},
-	{name: "confirm-yes-many", opts: withDelete, keys: []string{
+	{name: "confirm-many", opts: withDelete, keys: []string{"tab", "tab", "tab", "D"}},
+	{name: "confirm-many-below", opts: withDelete, keys: []string{
 		"down", "down", "down", "down", "down", "down", "tab", "tab", "tab", "D",
 	}},
+	{name: "confirm-unsized", opts: withDelete, loading: true, keys: []string{"tab", "tab", "D"}},
+	{name: "confirm-other-key", opts: withDelete, keys: []string{"D", "j"}},
+	{name: "confirm-esc", opts: withDelete, keys: []string{"D", "esc"}},
+	{name: "confirm-narrow", width: 50, opts: withDelete, keys: []string{
+		"down", "down", "down", "down", "down", "down", "D",
+	}},
+	{name: "confirm-preview-right", width: 120, opts: func(o *RenderOptions) {
+		o.DeleteEnabled = true
+		o.Config.Preview.Position = "right"
+	}, keys: []string{"tab", "D"}},
 
 	// every color of ui.style set
 	{name: "style-custom-list", opts: withStyle(true), keys: []string{"tab", "tab", "shift+tab"}},
 	{name: "style-custom-filter", opts: withStyle(true), keys: []string{"/", "r", "e"}},
 	{name: "style-custom-detail", opts: withStyle(true), keys: []string{"tab", "up", "space"}},
 	{name: "style-custom-detail-dir", opts: withStyle(true), keys: []string{"down", "space", "d"}},
-	{name: "style-custom-confirm", opts: withStyle(true), keys: []string{"tab", "tab", "tab", "D", "Y"}},
+	{name: "style-custom-confirm", opts: withStyle(true), keys: []string{"tab", "tab", "tab", "D"}},
 
 	// every color of ui.style left out
 	{name: "style-empty-list", opts: withStyle(false), keys: []string{"tab", "tab", "shift+tab"}},
 	{name: "style-empty-filter", opts: withStyle(false), keys: []string{"/", "r", "e"}},
 	{name: "style-empty-detail", opts: withStyle(false), keys: []string{"tab", "up", "space"}},
 	{name: "style-empty-detail-dir", opts: withStyle(false), keys: []string{"down", "space", "d"}},
-	{name: "style-empty-confirm", opts: withStyle(false), keys: []string{"tab", "tab", "tab", "D", "Y"}},
+	{name: "style-empty-confirm", opts: withStyle(false), keys: []string{"tab", "tab", "tab", "D"}},
 
 	// themes other than gomi
 	{name: "theme-nord-list", opts: withTheme("nord"), keys: []string{"tab", "tab", "shift+tab"}},
 	{name: "theme-catppuccin-mocha-detail", opts: withTheme("catppuccin-mocha"), keys: []string{"tab", "up", "space"}},
-	{name: "theme-catppuccin-latte-confirm", opts: withTheme("catppuccin-latte"), keys: []string{"tab", "tab", "tab", "D", "Y"}},
+	{name: "theme-catppuccin-latte-confirm", opts: withTheme("catppuccin-latte"), keys: []string{"tab", "tab", "tab", "D"}},
 
 	// prompts outside the TUI
 	{name: "prompt-confirm", model: func(t *testing.T, _ []*trash.File) tea.Model {

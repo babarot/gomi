@@ -203,11 +203,11 @@ func NewKeyMap(cfg KeyMapConfig) *KeyMap {
 	km.Confirm = Confirm{
 		Yes: key.NewBinding(
 			key.WithKeys("y", "Y"),
-			key.WithHelp("y", "yes"),
+			key.WithHelp("y", "delete"),
 		),
 		No: key.NewBinding(
-			key.WithKeys("n", "N"),
-			key.WithHelp("n", "no"),
+			key.WithKeys("n", "N", "esc"),
+			key.WithHelp("esc", "keep"),
 		),
 	}
 

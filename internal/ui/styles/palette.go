@@ -45,12 +45,8 @@ type Palette struct {
 	PreviewBorder Color // the rule between a file's details and its contents
 	PreviewError  Color // the file type and the filler when a file cannot be previewed
 
-	// The delete confirmation
-	Dialog            Color // the frame and the text of the dialog
-	DialogInput       Color // typed characters of YES
-	DialogPlaceholder Color // characters of YES not typed yet
-	DialogValid       Color // the mark once YES is typed
-	DialogInvalid     Color // the mark until then
+	// The delete confirmation, and the ! mark
+	Dialog Color // the question, and the mark and the name of each file it deletes
 
 	// The help below each view
 	HelpKey       Color
@@ -97,11 +93,7 @@ func gomiPalette(st config.StyleConfig) Palette {
 		PreviewBorder: or(st.DetailView.PreviewPane.Border, same("#3C3C3C")),
 		PreviewError:  same("8"),
 
-		Dialog:            or(st.DeletionDialog, same("#FF007F")),
-		DialogInput:       Color{Light: "#1F1F1F", Dark: "#FFFFFF"},
-		DialogPlaceholder: Color{Light: "#A49FA5", Dark: "#777777"},
-		DialogValid:       same("#00FF00"),
-		DialogInvalid:     same("#FF0000"),
+		Dialog: or(st.DeletionDialog, Color{Light: "#D1365F", Dark: "#F7768E"}),
 
 		HelpKey:       same("#626262"),
 		HelpDesc:      Color{Light: "#808080", Dark: "#4A4A4A"},
@@ -127,7 +119,6 @@ type scheme struct {
 	OK      string // selected files
 	Prompt  string // filter matches
 	Warn    string // the delete confirmation
-	Error   string // the mark until YES is typed
 }
 
 // schemes are the themes besides "gomi", by name
@@ -135,17 +126,17 @@ var schemes = map[string]scheme{
 	"catppuccin-mocha": {
 		Base: "#1e1e2e", Surface: "#3b3b52", Border: "#525270", Muted: "#8888a4", Dim: "#706f87",
 		Subtle: "#b0b8d1", Text: "#e0e4f0", Accent: "#96bfff", Dir: "#d4b0ff", OK: "#a6e3a1",
-		Prompt: "#f9e2af", Warn: "#f5a3b5", Error: "#f38ba8",
+		Prompt: "#f9e2af", Warn: "#f5a3b5",
 	},
 	"catppuccin-latte": {
 		Base: "#eff1f5", Surface: "#ccd0da", Border: "#bcc0cc", Muted: "#8c8fa1", Dim: "#9ca0b0",
 		Subtle: "#6c6f85", Text: "#4c4f69", Accent: "#1e66f5", Dir: "#8839ef", OK: "#40a02b",
-		Prompt: "#df8e1d", Warn: "#d20f39", Error: "#d20f39",
+		Prompt: "#df8e1d", Warn: "#d20f39",
 	},
 	"nord": {
 		Base: "#2e3440", Surface: "#3b4252", Border: "#4c566a", Muted: "#7b88a1", Dim: "#616e88",
 		Subtle: "#d8dee9", Text: "#eceff4", Accent: "#88c0d0", Dir: "#b48ead", OK: "#a3be8c",
-		Prompt: "#ebcb8b", Warn: "#b48ead", Error: "#bf616a",
+		Prompt: "#ebcb8b", Warn: "#b48ead",
 	},
 }
 
@@ -167,11 +158,7 @@ func (s scheme) palette() Palette {
 		PreviewBorder: same(s.Border),
 		PreviewError:  same(s.Dim),
 
-		Dialog:            same(s.Warn),
-		DialogInput:       same(s.Text),
-		DialogPlaceholder: same(s.Muted),
-		DialogValid:       same(s.OK),
-		DialogInvalid:     same(s.Error),
+		Dialog: same(s.Warn),
 
 		HelpKey:       same(s.Muted),
 		HelpDesc:      same(s.Dim),

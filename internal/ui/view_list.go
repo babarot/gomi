@@ -31,12 +31,21 @@ func (m Model) fg(c styles.Color) lipgloss.Style {
 	return lipgloss.NewStyle().Foreground(c.Of(m.isDark))
 }
 
+// nameStyle is a name drawn bold in c, or, when the confirmation open now
+// deletes it, in the confirmation's color and struck through
+func (m Model) nameStyle(c styles.Color, doomed bool) lipgloss.Style {
+	if doomed {
+		return m.fg(m.palette.Dialog).Bold(true).Strikethrough(true)
+	}
+	return m.fg(c).Bold(true)
+}
+
 // listView draws the list: a header, the rows, and the count, the status
 // and the key help at the bottom, in the rows the UI has.
 func (m Model) listView() string {
-	lines := []string{m.headerLine()}
+	lines := []string{m.dimWhileConfirming(m.headerLine())}
 	if m.list.filtering || m.list.filter.Value() != "" {
-		lines = append(lines, " "+m.list.filter.View())
+		lines = append(lines, m.dimWhileConfirming(" "+m.list.filter.View()))
 	}
 	l := m.listLayout()
 	n := l.rows
@@ -51,7 +60,11 @@ func (m Model) listView() string {
 			shown = append(shown, "")
 			continue
 		}
-		shown = append(shown, m.rowLine(rows[j], j == m.list.cursor, l.listW))
+		line := m.rowLine(rows[j], j == m.list.cursor, l.listW)
+		if m.state.Confirming() && !m.rowDoomed(rows[j]) {
+			line = m.dimmed(line)
+		}
+		shown = append(shown, line)
 	}
 	if len(rows) == 0 {
 		shown[0] = "  " + m.fg(m.palette.Description).Render(m.emptyText())
@@ -59,7 +72,7 @@ func (m Model) listView() string {
 
 	switch l.side {
 	case sideRight:
-		pane := strings.Split(m.sidePane(l), "\n")
+		pane := strings.Split(m.dimWhileConfirming(m.sidePane(l)), "\n")
 		for i, s := range shown {
 			s += strings.Repeat(" ", max(0, l.listW-ansi.StringWidth(s)))
 			if i < len(pane) {
@@ -68,15 +81,15 @@ func (m Model) listView() string {
 			shown[i] = s
 		}
 		lines = append(lines, shown...)
-		lines = append(lines, m.countLine(rows, n))
+		lines = append(lines, m.dimWhileConfirming(m.countLine(rows, n)))
 	case sideBelow:
 		lines = append(lines, shown...)
-		lines = append(lines, m.countLine(rows, n), m.sidePane(l))
+		lines = append(lines, m.dimWhileConfirming(m.countLine(rows, n)), m.dimWhileConfirming(m.sidePane(l)))
 	default:
 		lines = append(lines, shown...)
-		lines = append(lines, m.countLine(rows, n))
+		lines = append(lines, m.dimWhileConfirming(m.countLine(rows, n)))
 	}
-	lines = append(lines, m.statusLine(), m.helpView())
+	lines = append(lines, m.statusLine(), m.dimWhileConfirming(m.helpView()))
 	return strings.Join(lines, "\n")
 }
 
@@ -172,7 +185,7 @@ func (m Model) pickLine(r row, onCursor bool, w int) string {
 		size = compactBytes(n)
 	}
 	right := fmt.Sprintf("%*s  %6s", agoWidth, shortAgo(f.DeletedAt), size)
-	line := m.rowStart(onCursor, mark)
+	line := m.rowStart(onCursor, mark, m.doomed(f))
 	room := max(0, w-3-ansi.StringWidth(line)-ansi.StringWidth(right)-2)
 	nameW := max(minNameCol, room*nameShare/100)
 	name := m.nameCell(f, nameW, on)
@@ -195,8 +208,9 @@ func (m Model) rowStyle(onCursor bool) func(lipgloss.Style) lipgloss.Style {
 }
 
 // rowStart is the cursor bar and the selection mark that every selectable
-// row starts with; marked is the mark, if any
-func (m Model) rowStart(onCursor bool, mark string) string {
+// row starts with; mark is the mark, if any, and a row the confirmation
+// deletes is marked ✗ instead
+func (m Model) rowStart(onCursor bool, mark string, doomed bool) string {
 	on := m.rowStyle(onCursor)
 	plain := on(lipgloss.NewStyle())
 	bar := " "
@@ -206,8 +220,12 @@ func (m Model) rowStart(onCursor bool, mark string) string {
 	if mark == "" {
 		mark = " "
 	}
+	markColor := m.palette.Selected
+	if doomed {
+		mark, markColor = "✗", m.palette.Dialog
+	}
 	return on(m.fg(m.palette.Cursor)).Render(bar) + plain.Render(" ") +
-		on(m.fg(m.palette.Selected)).Bold(true).Render(mark) + plain.Render(" ")
+		on(m.fg(markColor)).Bold(true).Render(mark) + plain.Render(" ")
 }
 
 // fillRow pads a row to w columns on the row's background and cuts it to w
@@ -253,13 +271,14 @@ func (m Model) foldLine(r row, onCursor bool, w int) string {
 	}
 	room := max(0, w-6-ansi.StringWidth(right)-2)
 
+	doomed := m.anyDoomed(r.files)
 	var label string
 	if m.list.view == viewPlaces {
-		label = on(m.fg(m.palette.Name)).Bold(true).Render(shortPath(m.displayPath(r.key), room))
+		label = on(m.nameStyle(m.palette.Name, doomed)).Render(shortPath(m.displayPath(r.key), room))
 	} else {
 		label = m.runLabel(r, room, on)
 	}
-	line := m.rowStart(onCursor, mark) + on(m.fg(m.palette.Cursor)).Render(arrow) + plain.Render(" ") + label
+	line := m.rowStart(onCursor, mark, doomed) + on(m.fg(m.palette.Cursor)).Render(arrow) + plain.Render(" ") + label
 	line += plain.Render(strings.Repeat(" ", max(1, w-1-ansi.StringWidth(line)-ansi.StringWidth(right))))
 	line += dim.Render(right)
 	return m.fillRow(line, onCursor, w)
@@ -292,7 +311,7 @@ func (m Model) runLabel(r row, room int, on func(lipgloss.Style) lipgloss.Style)
 	nameW := max(0, rest-whereW-2)
 	label := on(m.fg(m.palette.Description)).Render(head) +
 		on(m.fg(m.palette.HelpSeparator)).Render("rm ") +
-		on(m.fg(m.palette.Name)).Bold(true).Render(ansi.Truncate(strings.Join(names, " "), nameW, ellipsis))
+		on(m.nameStyle(m.palette.Name, m.anyDoomed(r.files))).Render(ansi.Truncate(strings.Join(names, " "), nameW, ellipsis))
 	if whereW > 0 {
 		label += on(lipgloss.NewStyle()).Render("  ") + on(m.fg(m.palette.Description)).Render(shortPath(where, whereW))
 	}
@@ -321,7 +340,7 @@ func (m Model) foldFileLine(r row, onCursor bool, w int) string {
 	if m.list.view == viewBatches {
 		right = fmt.Sprintf("%6s", size)
 	}
-	line := m.rowStart(onCursor, mark) + plain.Render("  ") + on(m.fg(m.palette.HelpSeparator)).Render(tree) + plain.Render(" ")
+	line := m.rowStart(onCursor, mark, m.doomed(f)) + plain.Render("  ") + on(m.fg(m.palette.HelpSeparator)).Render(tree) + plain.Render(" ")
 	room := max(0, w-3-ansi.StringWidth(line)-ansi.StringWidth(right)-2)
 	if m.list.view == viewBatches {
 		nameW := room / 2
@@ -397,11 +416,14 @@ func (m Model) fileLine(r row, onCursor bool, w int) string {
 		bar = "▎"
 	}
 	b.WriteString(on(m.fg(m.palette.Cursor)).Render(bar) + plain.Render(" "))
-	mark := " "
+	mark, markColor := " ", m.palette.Selected
 	if m.selection.Contains(f) {
 		mark = "✓"
 	}
-	b.WriteString(on(m.fg(m.palette.Selected)).Bold(true).Render(mark) + plain.Render(" "))
+	if m.doomed(f) {
+		mark, markColor = "✗", m.palette.Dialog
+	}
+	b.WriteString(on(m.fg(markColor)).Bold(true).Render(mark) + plain.Render(" "))
 	clock := ""
 	if r.first {
 		clock = f.DeletedAt.In(now().Location()).Format("15:04")
@@ -446,8 +468,9 @@ func (m Model) nameCell(f File, w int, on func(lipgloss.Style) lipgloss.Style) s
 		color = m.palette.DirName
 	}
 	name = ansi.Truncate(name, w, ellipsis)
-	base := on(m.fg(color)).Bold(true)
-	match := on(m.fg(m.palette.FilterMatch)).Bold(true).Underline(true)
+	doomed := m.doomed(f)
+	base := on(m.nameStyle(color, doomed))
+	match := on(m.fg(m.palette.FilterMatch)).Bold(true).Underline(true).Strikethrough(doomed)
 	q := m.list.query()
 	if m.list.view == viewPicker {
 		// the letters of the filter, wherever they are in the name
@@ -584,6 +607,9 @@ func (m Model) countLine(rows []row, n int) string {
 
 // statusLine tells what was just done, such as deleting files
 func (m Model) statusLine() string {
+	if m.state.Confirming() {
+		return m.confirmLine()
+	}
 	if m.status == "" {
 		return ""
 	}
