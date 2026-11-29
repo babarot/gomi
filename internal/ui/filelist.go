@@ -13,23 +13,26 @@ import (
 
 // The views, the ways the list lays out the files
 const (
-	viewRecent  = "recent"  // under a heading for each day they were deleted on
-	viewPlaces  = "places"  // folded by the directory they were deleted from
+	viewGroup   = "group"   // under headings that follow the order: days, letters, sizes or directories
 	viewBatches = "batches" // folded by the run of gomi that deleted them
 	viewPicker  = "picker"  // one row a file, best match of the filter first
 )
 
-// sortOrder is an order s lays the files out in: in recent under each day,
-// in places and batches the folds and the files in each, and in the picker
-// while the filter has no words. short is its name in the header and the
+// sortOrder is an order s lays the files out in: in group the headings and
+// the files under each, in batches the runs and the files in each, and in
+// the picker while the filter has no words. short is its name in the header and the
 // menu.
 type sortOrder struct {
 	name, short string
 	less        func(a, b File) bool
 }
 
-// sortBySize is the order by size in sortOrders
-const sortBySize = 3
+// sortBySize and sortByFrom are the orders by size and by where files
+// came from in sortOrders
+const (
+	sortBySize = 3
+	sortByFrom = 4
+)
 
 // sortOrders are the orders s chooses from, newest first by default
 var sortOrders = []sortOrder{
@@ -113,7 +116,7 @@ type fileList struct {
 	scoped     bool
 	scopeSet   bool
 	startScope string
-	// open has the folds opened in places and batches, by their key
+	// open has the folds opened in batches, by their key
 	open map[string]bool
 
 	filter    textinput.Model
@@ -135,9 +138,9 @@ type fileList struct {
 type rowKind int
 
 const (
-	rowDay  rowKind = iota // a day heading in recent
+	rowDay  rowKind = iota // a heading in group: a day, a letter, a size or a directory
 	rowFile                // a file
-	rowFold                // a directory in places or a run in batches, with its files
+	rowFold                // a run in batches, with its files
 )
 
 // row is one line of the list
@@ -153,6 +156,9 @@ type row struct {
 	// more than this file
 	file               File
 	first, last, batch bool
+	// dated is set on a file of group under a heading other than a day:
+	// the time column says the day it was deleted on
+	dated bool
 
 	// a fold: its key, the files of it the filter keeps and how many it has
 	// in all, and whether it is open. A file in an open fold has depth 1,
@@ -187,7 +193,7 @@ const (
 func newFileList() fileList {
 	ti := textinput.New()
 	ti.Prompt = filterPrompt
-	return fileList{filter: ti, view: viewRecent, open: map[string]bool{}}
+	return fileList{filter: ti, view: viewGroup, open: map[string]bool{}}
 }
 
 // setFiles replaces the files, keeping the cursor on the file it was on
@@ -211,7 +217,7 @@ func (l *fileList) setFiles(files []File, now time.Time) {
 			l.scoped = slices.ContainsFunc(l.files, l.here)
 		}
 	}
-	if l.view != viewRecent && !l.opened(l.view) {
+	if l.view != viewGroup && !l.opened(l.view) {
 		l.setView(l.view, now)
 		return
 	}
@@ -229,14 +235,8 @@ func (l *fileList) setView(view string, now time.Time) {
 		l.filter.Prompt = pickerPrompt
 	}
 	rows := l.rows(now)
-	if view != viewRecent && len(rows) > 0 && !l.opened(view) {
+	if view != viewGroup && len(rows) > 0 && !l.opened(view) {
 		l.open[foldKey(view, rows[0].key)] = true
-		// places opens the directories under where gomi was started too
-		for _, r := range rows {
-			if view == viewPlaces && r.kind == rowFold && l.underCwd(r.key) {
-				l.open[foldKey(view, r.key)] = true
-			}
-		}
 		l.open[view] = true // the view was shown
 	}
 	if !onFile {
@@ -298,19 +298,17 @@ func (l fileList) shown() []File {
 // rows lays out the files the filter keeps, by the view
 func (l fileList) rows(now time.Time) []row {
 	switch l.view {
-	case viewPlaces, viewBatches:
+	case viewBatches:
 		return l.foldRows()
 	case viewPicker:
 		return l.pickRows()
 	}
-	return l.dayRows(now)
+	return l.groupRows(now)
 }
 
-// foldOf is the key of the fold f is in, in the current view
+// foldOf is the key of the fold f is in, in batches: the run of gomi
+// that deleted it
 func (l fileList) foldOf(f File) string {
-	if l.view == viewPlaces {
-		return filepath.Dir(f.OriginalPath)
-	}
 	// a file trashed without a run ID is a run of its own
 	if f.RunID == "" {
 		return f.TrashPath
@@ -321,8 +319,8 @@ func (l fileList) foldOf(f File) string {
 // foldKey keeps the folds of the two views apart in fileList.open
 func foldKey(view, key string) string { return view + ":" + key }
 
-// foldRows lays out places and batches: a fold for each directory or
-// run, newest first, with its files under it when it is open. While the
+// foldRows lays out batches: a fold for each run, newest first, with its
+// files under it when it is open. While the
 // filter has words, the folds with files it keeps are open.
 func (l fileList) foldRows() []row {
 	type fold struct {
@@ -350,7 +348,7 @@ func (l fileList) foldRows() []row {
 		for _, g := range folds {
 			l.sortFiles(g.files)
 		}
-		slices.SortStableFunc(folds, func(a, b *fold) int { return l.cmpFolds(a.key, a.files, b.key, b.files) })
+		slices.SortStableFunc(folds, func(a, b *fold) int { return l.cmpFolds(a.files, b.files) })
 	}
 	var rows []row
 	for _, g := range folds {
@@ -366,19 +364,16 @@ func (l fileList) foldRows() []row {
 	return rows
 }
 
-// cmpFolds orders two folds, their keys and the files of each the filter
-// keeps, by the chosen order: by their newest or oldest file, by the
-// directory (places) or the first name (batches), by the size of their
-// files together, a fold with none sized yet last, or by the directory
-// they were deleted from. The files are in the chosen order already.
-func (l fileList) cmpFolds(ka string, a []File, kb string, b []File) int {
+// cmpFolds orders two runs of batches, the files of each the filter keeps,
+// by the chosen order: by their newest or oldest file, by their first name,
+// by the size of their files together, a run with none sized yet last, or
+// by the directory they were deleted from. The files are in the chosen
+// order already.
+func (l fileList) cmpFolds(a, b []File) int {
 	switch l.sort {
 	case 1:
 		return oldest(a).Compare(oldest(b))
 	case 2:
-		if l.view == viewPlaces {
-			return strings.Compare(strings.ToLower(ka), strings.ToLower(kb))
-		}
 		return strings.Compare(strings.ToLower(a[0].Name), strings.ToLower(b[0].Name))
 	case sortBySize:
 		size := func(files []File) int64 {
@@ -401,7 +396,7 @@ func (l fileList) cmpFolds(ka string, a []File, kb string, b []File) int {
 			return 1
 		}
 		return 0
-	case 4:
+	case sortByFrom:
 		return strings.Compare(filepath.Dir(a[0].OriginalPath), filepath.Dir(b[0].OriginalPath))
 	}
 	return newest(b).Compare(newest(a))
@@ -424,30 +419,124 @@ func (l *fileList) toggle(open bool, now time.Time) {
 	}
 }
 
-// dayRows lays out recent: the files under their days, newest day first,
-// in the chosen order under each. The files one run deleted are joined
-// where they are next to each other.
-func (l fileList) dayRows(now time.Time) []row {
-	var days [][]File
-	day := ""
-	for _, f := range l.shown() {
-		if d := dayLabel(f.DeletedAt, now); d != day || len(days) == 0 {
-			days = append(days, nil)
-			day = d
+// sizeBands are the bands of the order by size, largest first: the units
+// compactBytes writes sizes in, then the files not sized yet
+var sizeBands = []string{"TB", "GB", "MB", "KB", "B", "being sized"}
+
+// band is the band f goes in under the chosen order: the day it was
+// deleted on, the first letter of its name (# when it is not one of A to
+// Z), the unit of its size, or the directory it was deleted from
+func (l fileList) band(f File, now time.Time) string {
+	switch l.sort {
+	case 2:
+		if r := unicode.ToUpper([]rune(f.Name)[0]); r >= 'A' && r <= 'Z' {
+			return string(r)
 		}
-		days[len(days)-1] = append(days[len(days)-1], f)
+		return "#"
+	case sortBySize:
+		switch n := l.sizeKey(f); {
+		case n < 0:
+			return "being sized"
+		case n >= 1<<40:
+			return "TB"
+		case n >= 1<<30:
+			return "GB"
+		case n >= 1<<20:
+			return "MB"
+		case n >= 1<<10:
+			return "KB"
+		}
+		return "B"
+	case sortByFrom:
+		return l.shownDir(f)
 	}
+	return dayLabel(f.DeletedAt, now)
+}
+
+// cmpBands orders two bands, their names and their files, by the chosen
+// order: days newest or oldest first, # then A to Z, the largest unit
+// first and the files not sized yet last, or the directories they came
+// from
+func (l fileList) cmpBands(ka string, a []File, kb string, b []File) int {
+	switch l.sort {
+	case 1:
+		return oldest(a).Compare(oldest(b))
+	case 2:
+		return strings.Compare(ka, kb)
+	case sortBySize:
+		return slices.Index(sizeBands, ka) - slices.Index(sizeBands, kb)
+	case sortByFrom:
+		return strings.Compare(filepath.Dir(a[0].OriginalPath), filepath.Dir(b[0].OriginalPath))
+	}
+	return newest(b).Compare(newest(a))
+}
+
+// groupRows lays out group: the files under headings that follow the
+// chosen order (band), in that order under each. Under days, the files
+// one run deleted are joined where they are next to each other, and the
+// time column says the time; under the other headings it says the day.
+func (l fileList) groupRows(now time.Time) []row {
+	type group struct {
+		name  string
+		files []File
+	}
+	var groups []*group
+	byName := map[string]*group{}
+	for _, f := range l.shown() {
+		name := l.band(f, now)
+		g := byName[name]
+		if g == nil {
+			g = &group{name: name}
+			byName[name] = g
+			groups = append(groups, g)
+		}
+		g.files = append(g.files, f)
+	}
+	for _, g := range groups {
+		l.sortFiles(g.files)
+	}
+	slices.SortStableFunc(groups, func(a, b *group) int { return l.cmpBands(a.name, a.files, b.name, b.files) })
+	days := l.sort <= 1
 	var rows []row
-	for _, files := range days {
-		l.sortFiles(files)
-		rows = append(rows, row{kind: rowDay, day: dayLabel(files[0].DeletedAt, now), files: files})
+	for _, g := range groups {
+		files := g.files
+		rows = append(rows, row{kind: rowDay, day: g.name, files: files})
 		for i, f := range files {
-			first := i == 0 || !sameRun(files[i-1], f)
-			last := i == len(files)-1 || !sameRun(files[i+1], f)
-			rows = append(rows, row{kind: rowFile, file: f, first: first, last: last, batch: !first || !last})
+			first := !days || i == 0 || !sameRun(files[i-1], f)
+			last := !days || i == len(files)-1 || !sameRun(files[i+1], f)
+			rows = append(rows, row{kind: rowFile, file: f, first: first, last: last, batch: !first || !last, dated: !days})
 		}
 	}
 	return rows
+}
+
+// bandFiles are the files a selects: those of the band (group) or the run
+// (batches) the cursor is in that the filter keeps. The picker has none.
+func (l fileList) bandFiles(now time.Time) []File {
+	rows := l.rows(now)
+	if l.cursor < 0 || l.cursor >= len(rows) {
+		return nil
+	}
+	switch l.view {
+	case viewGroup:
+		for i := l.cursor; i >= 0; i-- {
+			if rows[i].kind == rowDay {
+				return rows[i].files
+			}
+		}
+	case viewBatches:
+		r := rows[l.cursor]
+		key := r.key
+		if r.kind == rowFile {
+			key = l.foldOf(r.file)
+		}
+		for _, f := range rows {
+			if f.kind == rowFold && f.key == key {
+				return f.files
+			}
+		}
+	}
+	return nil
 }
 
 // sameRun reports whether a and b were removed by one run of gomi. Files
@@ -646,7 +735,7 @@ func fuzzyRunes(s, q string) []int {
 // folds reports whether the view folds the files, so that l and h open
 // and close; elsewhere they move by a page
 func (l fileList) folds() bool {
-	return l.view == viewPlaces || l.view == viewBatches
+	return l.view == viewBatches
 }
 
 // here reports whether f was deleted where gomi was started or under it

@@ -132,12 +132,7 @@ func (m Model) paneBody(f File, w, h int) []string {
 func (m Model) foldPane(r row, w, h int) string {
 	border := m.fg(m.palette.Border)
 	inner := max(0, w-4)
-	var title string
-	if m.list.view == viewPlaces {
-		title = shortPath(m.displayPath(r.key), max(0, w-8))
-	} else {
-		title = "rm at " + newest(r.files).In(now().Location()).Format("2006-01-02 15:04")
-	}
+	title := "rm at " + newest(r.files).In(now().Location()).Format("2006-01-02 15:04")
 	top := border.Render("╭─ ") + m.fg(m.palette.Name).Bold(true).Render(title) + " "
 	lines := []string{top + border.Render(strings.Repeat("─", max(0, w-1-ansi.StringWidth(top)))+"╮")}
 	row := func(s string) string {

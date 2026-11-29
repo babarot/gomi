@@ -6,7 +6,7 @@ import { env } from './env.js';
 import { dayLabel } from './time.js';
 import { parse, empty, text, matchTerms, keyRest, boundHint, lastWord, valueTerm, candidates as valueCandidates, KEYS } from './query.js';
 
-export const VIEWS = ['recent', 'places', 'batches', 'picker'];
+export const VIEWS = ['group', 'batches', 'picker'];
 // fullDir is where f was deleted from, with ~ written out
 const fullDir = f => f.dir.replace(/^~/, env.home);
 const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -30,8 +30,7 @@ export const oldest = files => new Date(oldestAt(files));
 function cmpFolds(m, a, b) {
   switch (m.sort) {
     case 1: return oldestAt(a.files) - oldestAt(b.files);
-    case 2: return m.view === 'places' ? cmpStr(fullDir(a.files[0]).toLowerCase(), fullDir(b.files[0]).toLowerCase())
-      : cmpStr(a.files[0].name.toLowerCase(), b.files[0].name.toLowerCase());
+    case 2: return cmpStr(a.files[0].name.toLowerCase(), b.files[0].name.toLowerCase());
     case 3: { const size = g => g.files.reduce((s, f) => s + f.size, 0); return size(b) - size(a); }
     case 4: return cmpStr(fullDir(a.files[0]), fullDir(b.files[0]));
   }
@@ -40,17 +39,21 @@ function cmpFolds(m, a, b) {
 
 // newList is the TUI's state over files, the trash newest first. scope is
 // ui.scope (auto, here or all) and view ui.view.
-export function newList(files, { scope = 'auto', view = 'recent' } = {}) {
+export function newList(files, { scope = 'auto', view = 'group' } = {}) {
   const m = {
-    files, view: 'recent', sort: 0, open: {}, seen: {},
+    files, view: 'group', sort: 0, open: {}, seen: {},
     scoped: scope === 'here' || (scope === 'auto' && files.some(here)),
     filter: '', filtering: false, cursor: 0, top: 0, sel: new Set(),
     detail: false, overlay: null, sortSel: 0, vy: 0, previewed: new Set(), status: '',
   };
-  // a view set in the config starts on its first row, a fold in places
-  // and batches, as setFiles does
+  // recent and places, the names before group, are group, places by where
+  // files came from (readViews)
+  if (view === 'places') m.sort = 4;
+  if (view === 'recent' || view === 'places') view = 'group';
+  // a view set in the config starts on its first row, a fold in batches,
+  // as setFiles does
   m.view = view;
-  if (view !== 'recent') setView(m, view);
+  if (view !== 'group') setView(m, view);
   fixCursor(m, rows(m));
   return m;
 }
@@ -139,37 +142,67 @@ export function ghost(m) {
 
 // rows lays out the files by the view
 export function rows(m) {
-  if (m.view === 'places' || m.view === 'batches') return foldRows(m);
+  if (m.view === 'batches') return foldRows(m);
   if (m.view === 'picker') return pickRows(m);
-  return dayRows(m);
+  return groupRows(m);
 }
 
 // sameRun reports whether one rm deleted a and b; a file with no run is
 // a run of its own
 const sameRun = (a, b) => !!a.run && a.run === b.run;
 
-function dayRows(m) {
-  const days = []; let day = '';
-  for (const f of shown(m)) {
-    const d = dayLabel(f.at);
-    if (d !== day || !days.length) { days.push({ day: d, files: [] }); day = d; }
-    days[days.length - 1].files.push(f);
+// SIZE_BANDS are the bands of the order by size, largest first
+const SIZE_BANDS = ['TB', 'GB', 'MB', 'KB', 'B', 'being sized'];
+// band is the band f goes in under the chosen order (band)
+function band(m, f) {
+  switch (m.sort) {
+    case 2: { const c = [...f.name][0].toUpperCase(); return c >= 'A' && c <= 'Z' && c.length === 1 ? c : '#'; }
+    case 3: {
+      const n = f.size;
+      if (n == null) return 'being sized';
+      return n >= 1024 ** 4 ? 'TB' : n >= 1024 ** 3 ? 'GB' : n >= 1024 ** 2 ? 'MB' : n >= 1024 ? 'KB' : 'B';
+    }
+    case 4: return f.dir;
   }
-  const out = [];
-  for (const d of days) {
-    const files = sortFiles(m, d.files);
-    out.push({ kind: 'day', day: d.day, files });
+  return dayLabel(f.at);
+}
+// cmpBands orders two bands by the chosen order (cmpBands)
+function cmpBands(m, a, b) {
+  switch (m.sort) {
+    case 1: return oldestAt(a.files) - oldestAt(b.files);
+    case 2: return cmpStr(a.name, b.name);
+    case 3: return SIZE_BANDS.indexOf(a.name) - SIZE_BANDS.indexOf(b.name);
+    case 4: return cmpStr(fullDir(a.files[0]), fullDir(b.files[0]));
+  }
+  return newestAt(b.files) - newestAt(a.files);
+}
+// groupRows lays out group: the files under headings that follow the
+// order; under days the files of one rm are joined, under the others the
+// time column says the day (groupRows)
+function groupRows(m) {
+  const groups = [], by = {};
+  for (const f of shown(m)) {
+    const k = band(m, f);
+    if (!by[k]) { by[k] = { name: k, files: [] }; groups.push(by[k]); }
+    by[k].files.push(f);
+  }
+  groups.forEach(g => { g.files = sortFiles(m, g.files); });
+  const sorted = m.sort ? groups.slice().sort((a, b) => cmpBands(m, a, b)) : groups;
+  const days = m.sort <= 1, out = [];
+  for (const g of sorted) {
+    const files = g.files;
+    out.push({ kind: 'day', day: g.name, files });
     files.forEach((f, i) => {
-      const first = i === 0 || !sameRun(files[i - 1], f);
-      const last = i === files.length - 1 || !sameRun(files[i + 1], f);
-      out.push({ kind: 'file', file: f, first, last, batch: !first || !last });
+      const first = !days || i === 0 || !sameRun(files[i - 1], f);
+      const last = !days || i === files.length - 1 || !sameRun(files[i + 1], f);
+      out.push({ kind: 'file', file: f, first, last, batch: !first || !last, dated: !days });
     });
   }
   return out;
 }
 
 // foldOf is the key of the fold f is in
-export const foldOf = (m, f) => (m.view === 'places' ? f.dir : f.run || 'file:' + f.id);
+export const foldOf = (m, f) => f.run || 'file:' + f.id;
 
 function foldRows(m) {
   const folds = [], by = {};
@@ -224,17 +257,16 @@ export const currentRow = m => { const rs = rows(m); fixCursor(m, rs); return rs
 export const currentFile = m => { const r = currentRow(m); return r && r.kind === 'file' ? r.file : null; };
 
 // setView lays the files out by view, keeping the cursor on its file, or
-// on the fold the file is in. A view shown for the first time opens its
-// first fold, and places the directories under where gomi runs.
+// on the fold the file is in. batches shown for the first time opens its
+// first fold.
 export function setView(m, view) {
   const f = currentFile(m);
   m.view = view;
   m.filtering = view === 'picker';
   if (view === 'picker') m.filter = '';
   const rs = rows(m);
-  if ((view === 'places' || view === 'batches') && rs.length && !m.seen[view]) {
+  if (view === 'batches' && rs.length && !m.seen[view]) {
     m.open[view + ':' + rs[0].key] = true;
-    if (view === 'places') rs.forEach(r => { if (r.kind === 'fold' && here({ dir: r.key })) m.open[view + ':' + r.key] = true; });
     m.seen[view] = true;
   }
   if (!f) { m.cursor = 0; fixCursor(m, rows(m)); return; }
@@ -278,3 +310,24 @@ export function select(m) {
   files.forEach(f => (all ? m.sel.delete(f.id) : m.sel.add(f.id)));
   move(m, 1);
 }
+
+// toggleAll selects files, or drops them when they are all selected (toggleAll)
+function toggleAll(m, files) {
+  const all = files.every(f => m.sel.has(f.id));
+  files.forEach(f => (all ? m.sel.delete(f.id) : m.sel.add(f.id)));
+}
+// selectBand selects the band (group) or the rm (batches) the cursor is in,
+// as a does (bandFiles)
+export function selectBand(m) {
+  const rs = rows(m); fixCursor(m, rs);
+  if (m.view === 'group') {
+    for (let i = m.cursor; i >= 0; i--) if (rs[i].kind === 'day') { toggleAll(m, rs[i].files); return; }
+  } else if (m.view === 'batches') {
+    const r = rs[m.cursor]; if (!r) return;
+    const key = r.kind === 'fold' ? r.key : foldOf(m, r.file);
+    const fold = rs.find(x => x.kind === 'fold' && x.key === key);
+    if (fold) toggleAll(m, fold.files);
+  }
+}
+// selectAll selects every file shown, as ctrl+a does
+export const selectAll = m => toggleAll(m, shown(m));

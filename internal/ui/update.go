@@ -312,6 +312,14 @@ func (m Model) updateListView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
+	case key.Matches(msg, m.keyMap.List.Band):
+		m.toggleAll(m.list.bandFiles(t))
+		return m, nil
+
+	case key.Matches(msg, m.keyMap.List.SelectAll):
+		m.toggleAll(m.list.shown())
+		return m, nil
+
 	case key.Matches(msg, m.keyMap.List.View):
 		return m.switchView()
 
@@ -547,9 +555,25 @@ func (m Model) nextView() string {
 // views are the views v goes through, as ui.views says
 func (m Model) views() []string {
 	if len(m.config.Views) == 0 {
-		return []string{viewRecent, viewPlaces, viewBatches, viewPicker}
+		return defaultViews
 	}
 	return m.config.Views
+}
+
+// toggleAll selects files, or drops them when they are all selected
+// already, as a and ctrl+a do; the cursor stays where it is
+func (m *Model) toggleAll(files []File) {
+	all := true
+	for _, f := range files {
+		all = all && m.selection.Contains(f)
+	}
+	for _, f := range files {
+		if all {
+			m.selection.Remove(f)
+		} else if !m.selection.Contains(f) {
+			m.selection.Add(f)
+		}
+	}
 }
 
 // openDeleteConfirm opens the confirmation for deleting files; they stay

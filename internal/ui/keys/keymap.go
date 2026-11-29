@@ -20,15 +20,17 @@ type Common struct {
 
 // List view specific keys
 type List struct {
-	Esc    key.Binding
-	Select key.Binding
-	View   key.Binding
-	Sort   key.Binding
-	Scope  key.Binding
-	Open   key.Binding
-	Close  key.Binding
-	Enter  key.Binding
-	Delete *key.Binding // Optional key based on configuration
+	Esc       key.Binding
+	Select    key.Binding
+	Band      key.Binding
+	SelectAll key.Binding
+	View      key.Binding
+	Sort      key.Binding
+	Scope     key.Binding
+	Open      key.Binding
+	Close     key.Binding
+	Enter     key.Binding
+	Delete    *key.Binding // Optional key based on configuration
 }
 
 // Detail view specific keys
@@ -108,6 +110,14 @@ func NewKeyMap(cfg KeyMapConfig) *KeyMap {
 		Select: key.NewBinding(
 			key.WithKeys("space"),
 			key.WithHelp("space", "select"),
+		),
+		Band: key.NewBinding(
+			key.WithKeys("a"),
+			key.WithHelp("a", "band"),
+		),
+		SelectAll: key.NewBinding(
+			key.WithKeys("ctrl+a"),
+			key.WithHelp("ctrl+a", "all"),
 		),
 		View: key.NewBinding(
 			key.WithKeys("v"),
@@ -238,6 +248,7 @@ func (k KeyMap) AsListKeyMap() KeyMap {
 			DefaultKeyMapListCursorDown,
 			k.List.Enter,
 			k.List.Select,
+			k.List.Band,
 			DefaultKeyMapListFilter,
 			k.List.View,
 			DefaultKeyMapListShowFullHelp,
@@ -253,7 +264,7 @@ func (k KeyMap) AsListKeyMap() KeyMap {
 				DefaultKeyMapListGoToStart,
 				DefaultKeyMapListGoToEnd,
 			},
-			{k.List.Enter, k.List.Esc, k.List.Select},
+			{k.List.Enter, k.List.Esc, k.List.Select, k.List.Band, k.List.SelectAll},
 			{k.List.View, k.List.Open, k.List.Close, k.List.Sort, k.Common.Quit, DefaultKeyMapListCloseFullHelp},
 		}
 		if k.List.Delete != nil {

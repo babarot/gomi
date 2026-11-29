@@ -59,12 +59,12 @@ function dayLine(r, w) {
   return [['── ', rule], [r.day, { fg: P.Heading, b: true }], [' ', {}], ['─'.repeat(fill), rule], [' ', {}], [right, fg(P.Description)], [' ', {}], ['──', rule]];
 }
 
-// fileLine is a file in recent: when, the line joining one rm's files, the
+// fileLine is a file in group: when, the line joining one rm's files, the
 // name, where from and the size
 function fileLine(m, r, cur, w) {
   const P = env.P, f = r.file, on = onRow(cur), plain = on({});
   const segs = rowStart(cur, m.sel.has(f.id) ? '✓' : '');
-  const clock = r.first ? hhmm(f.at) : '';
+  const clock = r.dated ? janD(f.at) : r.first ? hhmm(f.at) : '';
   segs.push([clock, on(fg(P.Description))], [spaces(6 - clock.length), plain]);
   const join = !r.batch ? ' ' : r.first ? '┌' : r.last ? '└' : '│';
   segs.push([join, on(fg(P.HelpSeparator))], [' ', plain]);
@@ -93,7 +93,7 @@ function pickLine(m, r, cur, w) {
   return fillRow(segs, cur, w);
 }
 
-// foldLine is a directory in places or an rm in batches
+// foldLine is an rm in batches
 function foldLine(m, r, cur, w) {
   const P = env.P, on = onRow(cur), plain = on({});
   const nsel = r.files.filter(f => m.sel.has(f.id)).length;
@@ -101,12 +101,10 @@ function foldLine(m, r, cur, w) {
   let count = r.files.length + ' ' + plural(r.files.length, 'file');
   if (r.files.length < r.total) count = r.files.length + ' of ' + r.total + ' files';
   let right = count + ' · ' + sizeOf(r.files);
-  if (m.view === 'places') right += '  ' + padL(shortAgo(newest(r.files)), 7);
   const room = Math.max(0, w - 6 - right.length - 2);
   const segs = rowStart(cur, mark);
   segs.push([r.open ? '▾' : '▸', on(fg(P.Cursor))], [' ', plain]);
-  if (m.view === 'places') segs.push([shortPath(r.key, room), on({ fg: P.Name, b: true })]);
-  else segs.push(...runLabel(r, room, on));
+  segs.push(...runLabel(r, room, on));
   segs.push([spaces(Math.max(1, w - 1 - width(segs) - right.length)), plain], [right, on(fg(P.Description))]);
   return fillRow(segs, cur, w);
 }
@@ -206,7 +204,7 @@ export function countLine(m, rs, n, W) {
 // them, and gomi cuts the line (helpView)
 export function helpLine(m, W) {
   const P = env.P;
-  const list = [['↑/k', 'up'], ['↓/j', 'down'], ['enter', 'restore'], ['space', 'select'], ['/', 'filter'], ['v', 'view'], ['?', 'more']];
+  const list = [['↑/k', 'up'], ['↓/j', 'down'], ['enter', 'restore'], ['space', 'select'], ['a', 'band'], ['/', 'filter'], ['v', 'view'], ['?', 'more']];
   const detail = [['esc', 'back'], ['n', 'next'], ['p', 'prev'], ['?', 'more']];
   const picker = m.view === 'picker';
   const filter = [['enter', picker ? 'restore' : 'apply'], ['esc', picker ? 'list' : 'clear'], ['tab', 'complete'], ['↑/↓', 'move']];

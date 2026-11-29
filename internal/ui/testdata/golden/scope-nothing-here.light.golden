@@ -1,5 +1,5 @@
 -- screen --
- gomi  12 in the trash · 1.7K                 in ~/projects/gomi · view: recent
+ gomi  12 in the trash · 1.7K                  in ~/projects/gomi · view: group
  / zzz 
   No files match "zzz"
 
@@ -32,8 +32,8 @@
 -- styles --
 L1 1-5 fg=#ad58b4 bold
 L1 7-29 fg=#626262
-L1 46-64 fg=#7aa2f7
-L1 65-79 fg=#626262
+L1 47-65 fg=#7aa2f7
+L1 66-79 fg=#626262
 L2 1-2 fg=#7aa2f7 bold
 L2 6-7 fg=c7 reverse
 L3 2-22 fg=#626262

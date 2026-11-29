@@ -19,11 +19,11 @@ function boxed(body, color, padX = 1) {
 export function helpBox(m) {
   const P = env.P;
   const k = (key, d) => ({ key, d });
-  const folds = m.view === 'places' || m.view === 'batches';
+  const folds = m.view === 'batches';
   const move = { name: 'Move', b: [k('↑/k', 'up'), k('↓/j', 'down'), k('g/home', 'go to start'), k('G/end', 'go to end')] };
   if (folds) move.b.push(k('l/→', 'open'), k('h/←', 'close'));
   else move.b.push(k('→/l/pgdn', 'next page'), k('←/h/pgup', 'prev page'));
-  const files = { name: 'Files', b: [k('enter', 'restore'), k('space', 'select')] };
+  const files = { name: 'Files', b: [k('enter', 'restore'), k('space', 'select'), k('a', 'band'), k('ctrl+a', 'all')] };
   const views = { name: 'Views', b: [k('v', 'view'), k('/', 'filter'), k('.', 'here / all'), k('s', 'sort')] };
   const preview = { name: 'Preview', b: [k('↑/k', 'preview up'), k('↓/j', 'preview down'), k('u', '½ page up'), k('d', '½ page down'), k('n', 'next'), k('p', 'prev'), k('esc', 'back')] };
   // ? itself is not listed: its binding has no help of its own

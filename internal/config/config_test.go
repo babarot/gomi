@@ -291,10 +291,17 @@ func TestConfig_Validate_Scope(t *testing.T) {
 
 func TestConfig_Validate_Views(t *testing.T) {
 	cfg := NewDefaultConfig()
-	cfg.UI.View = "places"
-	cfg.UI.Views = []string{"places", "recent"}
+	cfg.UI.View = "group"
+	cfg.UI.Views = []string{"group", "batches", "picker"}
 	if err := cfg.validate(); err != nil {
 		t.Errorf("valid views: %v", err)
+	}
+	// the names before group are not refused: a config file written by an
+	// older gomi has them
+	cfg.UI.View = "places"
+	cfg.UI.Views = []string{"recent", "places", "batches", "picker"}
+	if err := cfg.validate(); err != nil {
+		t.Errorf("old view names refused: %v", err)
 	}
 	for _, bad := range []func(c *Config){
 		func(c *Config) { c.UI.View = "tree" },

@@ -48,7 +48,7 @@ const KEYS = ['Enter', 'Escape', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft
 screen.addEventListener('keydown', e => {
   if (e.metaKey || e.altKey) return;
   let k = e.key;
-  if (e.ctrlKey) { if (k === 'c') k = 'ctrl+c'; else return; }
+  if (e.ctrlKey) { if (k === 'c' || k === 'a') k = 'ctrl+' + k; else return; }
   else if (k === 'Tab' && e.shiftKey) k = 'BackTab';
   else if (!(k.length === 1 || KEYS.includes(k))) return;
   e.preventDefault();

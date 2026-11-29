@@ -50,8 +50,8 @@ func NewDefaultConfig() *Config {
 		},
 		UI: UI{
 			Height:  DefaultHeight,
-			View:    "recent",
-			Views:   []string{"recent", "places", "batches", "picker"},
+			View:    "group",
+			Views:   []string{"group", "batches", "picker"},
 			Scope:   "auto",
 			Theme:   "gomi",
 			Density: "spacious",

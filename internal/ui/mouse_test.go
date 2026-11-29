@@ -190,9 +190,9 @@ func TestMouse_ClickOnViewGoesToNextView(t *testing.T) {
 	label := ansi.StringWidth(m.viewLabel())
 	y := m.frameTop()
 
-	// left of "view: recent" stays
+	// left of "view: group" stays
 	updated, _ := m.Update(click(end-label-2, y))
-	if got := asModel(t, updated).list.view; got != viewRecent {
+	if got := asModel(t, updated).list.view; got != viewGroup {
 		t.Errorf("a click beside the view's name went to %s", got)
 	}
 	for _, x := range []int{end - label, end - 1} {
