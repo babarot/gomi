@@ -3,6 +3,7 @@
 package xdg
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -216,21 +217,57 @@ func isValidSharedTrash(path string) bool {
 	return true
 }
 
-// createTrashDir creates a trash directory with proper permissions
-func createTrashDir(path string) error {
-	// Create the main trash directory
-	if err := os.MkdirAll(path, 0700); err != nil {
-		return fmt.Errorf("failed to create trash directory: %w", err)
-	}
-
-	// Create standard subdirectories
-	for _, subdir := range []string{"files", "info"} {
-		subdirPath := filepath.Join(path, subdir)
-		if err := os.MkdirAll(subdirPath, 0700); err != nil {
-			return fmt.Errorf("failed to create %s directory: %w", subdir, err)
+// ensureTrashDir makes path a trash directory of the user, with files and
+// info in it, creating what is missing with mode 0700. A path that exists
+// already is used only if it is a directory, not a symbolic link, owned by
+// the user, so that files are never put where someone else could read
+// them.
+func ensureTrashDir(path string) error {
+	for _, dir := range []string{path, filepath.Join(path, "files"), filepath.Join(path, "info")} {
+		if err := os.Mkdir(dir, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+			return fmt.Errorf("failed to create trash directory: %w", err)
+		}
+		info, err := os.Lstat(dir)
+		if err != nil {
+			return fmt.Errorf("failed to check trash directory: %w", err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("trash directory %s is not a directory", dir)
+		}
+		st, ok := info.Sys().(*syscall.Stat_t)
+		if !ok || int(st.Uid) != os.Getuid() {
+			return fmt.Errorf("trash directory %s is not owned by the user", dir)
 		}
 	}
-
-	slog.Debug("created trash directory", "path", path)
+	slog.Debug("trash directory ready", "path", path)
 	return nil
+}
+
+// topdirOf returns the mount point among mounts that holds path, the
+// $topdir of the XDG trash spec, or "" when none of them does. It is the
+// longest of mounts containing the parent of path with its symlinks
+// resolved, and must be on the device of that parent: when the mount that
+// holds path was left out of mounts (a tmpfs, a read-only one), the
+// shorter one found is another file system.
+func topdirOf(path string, mounts []string) string {
+	dir, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return ""
+	}
+	var topdir string
+	for _, m := range mounts {
+		if m == dir || m == "/" || strings.HasPrefix(dir, m+string(filepath.Separator)) {
+			if len(m) > len(topdir) {
+				topdir = m
+			}
+		}
+	}
+	if topdir == "" {
+		return ""
+	}
+	if same, err := isOnSameDevice(dir, topdir); err != nil || !same {
+		slog.Debug("mount point is on another device", "path", path, "mountpoint", topdir)
+		return ""
+	}
+	return topdir
 }

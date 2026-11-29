@@ -267,3 +267,19 @@ func createTrashDir(path string) error {
 	slog.Debug("trash directory created successfully", "path", path)
 	return nil
 }
+
+// topdirOf returns "" on Windows: Put does not create external trashes
+// there, as the XDG trash is not used on Windows
+func topdirOf(path string, mounts []string) string {
+	return ""
+}
+
+// ensureTrashDir is not used on Windows, where topdirOf finds no mount
+func ensureTrashDir(path string) error {
+	return createTrashDir(path)
+}
+
+// isValidSharedTrash reports false on Windows, which has no sticky bit
+func isValidSharedTrash(path string) bool {
+	return false
+}

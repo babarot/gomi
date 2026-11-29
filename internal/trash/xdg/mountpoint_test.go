@@ -112,12 +112,12 @@ func TestIsValidExternalTrash_Symlink(t *testing.T) {
 	}
 }
 
-func TestCreateTrashDir(t *testing.T) {
+func TestEnsureTrashDir(t *testing.T) {
 	dir := t.TempDir()
 	trashDir := filepath.Join(dir, "newtrash")
 
-	if err := createTrashDir(trashDir); err != nil {
-		t.Fatalf("createTrashDir() error = %v", err)
+	if err := ensureTrashDir(trashDir); err != nil {
+		t.Fatalf("ensureTrashDir() error = %v", err)
 	}
 
 	for _, sub := range []string{"files", "info"} {
@@ -284,5 +284,101 @@ func TestIsValidExternalTrash_UnsearchableTrash(t *testing.T) {
 
 	if isValidExternalTrash(dir) {
 		t.Error("trash whose subdirectories cannot be stat'ed should not be valid")
+	}
+}
+
+// An existing directory is used as it is; one that is not a directory of
+// the user is refused rather than followed
+func TestEnsureTrashDir_Existing(t *testing.T) {
+	dir := t.TempDir()
+
+	t.Run("existing trash", func(t *testing.T) {
+		trashDir := filepath.Join(dir, "trash")
+		if err := os.MkdirAll(filepath.Join(trashDir, "files"), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := ensureTrashDir(trashDir); err != nil {
+			t.Fatalf("ensureTrashDir() error = %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(trashDir, "info")); err != nil {
+			t.Errorf("info not created: %v", err)
+		}
+	})
+
+	t.Run("symlink", func(t *testing.T) {
+		target := t.TempDir()
+		link := filepath.Join(dir, "link")
+		if err := os.Symlink(target, link); err != nil {
+			t.Fatal(err)
+		}
+		if err := ensureTrashDir(link); err == nil {
+			t.Error("ensureTrashDir() on a symlink succeeded, want an error")
+		}
+		if _, err := os.Stat(filepath.Join(target, "files")); !os.IsNotExist(err) {
+			t.Errorf("files was created through the symlink: %v", err)
+		}
+	})
+
+	t.Run("file", func(t *testing.T) {
+		file := filepath.Join(dir, "file")
+		if err := os.WriteFile(file, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := ensureTrashDir(file); err == nil {
+			t.Error("ensureTrashDir() on a file succeeded, want an error")
+		}
+	})
+
+	t.Run("symlinked files", func(t *testing.T) {
+		trashDir := filepath.Join(dir, "trash2")
+		if err := os.Mkdir(trashDir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(t.TempDir(), filepath.Join(trashDir, "files")); err != nil {
+			t.Fatal(err)
+		}
+		if err := ensureTrashDir(trashDir); err == nil {
+			t.Error("ensureTrashDir() with files as a symlink succeeded, want an error")
+		}
+	})
+}
+
+func TestTopdirOf(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := filepath.Join(root, "sub")
+	subx := filepath.Join(root, "subx")
+	for _, d := range []string{sub, subx} {
+		if err := os.Mkdir(d, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(sub, link); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name   string
+		path   string
+		mounts []string
+		want   string
+	}{
+		{"in the mount", filepath.Join(root, "f"), []string{root}, root},
+		{"the longest mount", filepath.Join(sub, "f"), []string{root, sub}, sub},
+		{"not a mount sharing a prefix", filepath.Join(subx, "f"), []string{root, sub}, root},
+		{"through a symlinked parent", filepath.Join(link, "f"), []string{root, sub}, sub},
+		{"no mount", filepath.Join(root, "f"), nil, ""},
+		{"another mount only", filepath.Join(root, "f"), []string{sub}, ""},
+		{"missing parent", filepath.Join(root, "missing", "f"), []string{root}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := topdirOf(tt.path, tt.mounts); got != tt.want {
+				t.Errorf("topdirOf(%q, %v) = %q, want %q", tt.path, tt.mounts, got, tt.want)
+			}
+		})
 	}
 }

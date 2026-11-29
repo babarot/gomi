@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -19,8 +20,14 @@ type Storage struct {
 	// Home trash location (~/.local/share/Trash)
 	homeTrash *trashLocation
 
-	// External trash locations ($topdir/.Trash-$uid)
+	// External trash locations ($topdir/.Trash-$uid). Put adds the ones it
+	// creates, and puts run in parallel, so they are guarded by mu.
 	externalTrashes []*trashLocation
+	mu              sync.Mutex
+
+	// Mount points that can hold an external trash, for Put to create one
+	// on. Empty when external trashes are not used.
+	mounts []string
 
 	// Configuration
 	config trash.Config
@@ -68,9 +75,16 @@ func NewStorage(cfg trash.Config) (trash.Storage, error) {
 	return s, nil
 }
 
+// externals returns the external trashes known so far
+func (s *Storage) externals() []*trashLocation {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.externalTrashes)
+}
+
 func (s *Storage) Info() *trash.StorageInfo {
 	trashes := []string{s.homeTrash.root}
-	for _, ext := range s.externalTrashes {
+	for _, ext := range s.externals() {
 		trashes = append(trashes, ext.root)
 	}
 	return &trash.StorageInfo{
@@ -177,7 +191,7 @@ func (s *Storage) ListWithProgress(p *trash.Progress) ([]*trash.File, error) {
 	files = append(files, homeFiles...)
 
 	// List files from external trashes
-	for _, loc := range s.externalTrashes {
+	for _, loc := range s.externals() {
 		slog.Debug("listing external trash",
 			"path", loc.root)
 		extFiles, err := list(loc)
@@ -293,6 +307,8 @@ func (s *Storage) scanExternalTrashes() error {
 	if err != nil {
 		return fmt.Errorf("failed to get mount points: %w", err)
 	}
+
+	s.mounts = mounts
 
 	uid := os.Getuid()
 	uidStr := strconv.Itoa(uid)
@@ -443,11 +459,19 @@ func (s *Storage) selectTrashLocation(path string) (*trashLocation, error) {
 	}
 
 	// Look for matching external trash
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, ext := range s.externalTrashes {
 		sameDevice, err := isOnSameDevice(path, ext.root)
 		if err == nil && sameDevice {
 			return ext, nil
 		}
+	}
+
+	// Create one on the file's mount, as the XDG trash spec says
+	if ext := s.createExternalTrash(path); ext != nil {
+		s.externalTrashes = append(s.externalTrashes, ext)
+		return ext, nil
 	}
 
 	// If home fallback is enabled, use home trash
@@ -456,6 +480,40 @@ func (s *Storage) selectTrashLocation(path string) (*trashLocation, error) {
 	}
 
 	return nil, trash.ErrCrossDevice
+}
+
+// createExternalTrash creates the trash of the user on the mount that holds
+// path and returns it, or nil when it cannot. Under a $topdir/.Trash set up
+// by the administrator it is $topdir/.Trash/$uid, and otherwise, or when
+// that cannot be created, $topdir/.Trash-$uid.
+func (s *Storage) createExternalTrash(path string) *trashLocation {
+	topdir := topdirOf(path, s.mounts)
+	if topdir == "" {
+		return nil
+	}
+
+	uid := strconv.Itoa(os.Getuid())
+	var candidates []string
+	if shared := filepath.Join(topdir, ".Trash"); isValidSharedTrash(shared) {
+		candidates = append(candidates, filepath.Join(shared, uid))
+	}
+	candidates = append(candidates, filepath.Join(topdir, ".Trash-"+uid))
+
+	for _, root := range candidates {
+		if err := ensureTrashDir(root); err != nil {
+			slog.Debug("cannot create external trash", "path", root, "error", err)
+			continue
+		}
+		slog.Info("created external trash", "path", root)
+		return &trashLocation{
+			root:      root,
+			filesDir:  filepath.Join(root, "files"),
+			infoDir:   filepath.Join(root, "info"),
+			isHome:    false,
+			mountRoot: topdir,
+		}
+	}
+	return nil
 }
 
 func (s *Storage) filter(files []*trash.File) []*trash.File {
