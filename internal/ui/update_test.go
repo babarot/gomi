@@ -1048,13 +1048,15 @@ func TestConfirm_KeepsFilesTheFilterDrops(t *testing.T) {
 func TestUpdate_Filter_TabCompletes(t *testing.T) {
 	withNow(t)
 	m := newTestModel()
-	m.list.home = "/home/user"
+	// paths in the OS's own form, as the trash has them
+	p := filepath.FromSlash
+	m.list.home = p("/home/user")
 	a := listFile("a", time.Hour, "")
-	a.OriginalPath = "/home/user/src/a"
+	a.OriginalPath = p("/home/user/src/a")
 	b := listFile("b", 2*time.Hour, "")
-	b.OriginalPath = "/home/user/src/b"
+	b.OriginalPath = p("/home/user/src/b")
 	c := listFile("c", 3*time.Hour, "")
-	c.OriginalPath = "/tmp/c"
+	c.OriginalPath = p("/tmp/c")
 	m.list.setFiles([]File{a, b, c}, listNow)
 	m.list.filtering = true
 	m.list.filter.Focus()
@@ -1062,7 +1064,7 @@ func TestUpdate_Filter_TabCompletes(t *testing.T) {
 	m.list.filter.CursorEnd()
 
 	tab := tea.KeyPressMsg{Code: tea.KeyTab}
-	for _, want := range []string{"from:", "from:~/src", "from:/tmp", "from:~/src"} {
+	for _, want := range []string{"from:", "from:~" + p("/src"), "from:" + p("/tmp"), "from:~" + p("/src")} {
 		updated, _ := m.Update(tab)
 		m = asModel(t, updated)
 		if got := m.list.filter.Value(); got != want {
