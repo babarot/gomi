@@ -470,7 +470,12 @@ func (m Model) nameCell(f File, w int, on func(lipgloss.Style) lipgloss.Style) s
 	name = ansi.Truncate(name, w, ellipsis)
 	doomed := m.doomed(f)
 	base := on(m.nameStyle(color, doomed))
-	match := on(m.fg(m.palette.FilterMatch)).Bold(true).Underline(true).Strikethrough(doomed)
+	match := on(m.fg(m.palette.FilterMatch)).Bold(true).Underline(true)
+	if doomed {
+		// a name the confirmation deletes is all in its color; the
+		// underline still shows what the filter matched
+		match = base.Underline(true)
+	}
 	q := m.list.query()
 	if m.list.view == viewPicker {
 		// the letters of the filter, wherever they are in the name

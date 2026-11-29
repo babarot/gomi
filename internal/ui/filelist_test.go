@@ -381,3 +381,24 @@ func TestFileList_Scope(t *testing.T) {
 		t.Error("/var is not under /")
 	}
 }
+
+// On a narrow terminal the question gives way and the keys stay
+func TestConfirmLine_KeysStayWhenNarrow(t *testing.T) {
+	m := newTestModel()
+	var files []File
+	for _, name := range []string{"a", "b", "c"} {
+		files = append(files, listFile(name, time.Hour, ""))
+	}
+	m.list.setFiles(files, listNow)
+	m.state.OpenConfirm(files)
+	for _, w := range []int{30, 40, 50} {
+		m.width = w
+		line := ansi.Strip(m.confirmLine())
+		if !strings.HasSuffix(line, "y delete · esc keep") {
+			t.Errorf("width %d: the keys are cut: %q", w, line)
+		}
+		if got := ansi.StringWidth(line); got > w {
+			t.Errorf("width %d: the line is %d wide: %q", w, got, line)
+		}
+	}
+}

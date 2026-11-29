@@ -74,17 +74,23 @@ func (m Model) confirmLine() string {
 		note = fmt.Sprintf(" %d still being sized", unsized)
 	}
 	size := m.sizeOfFiles(files)
-	line := func(what, note string) string {
-		return "  " + question.Render("permanently delete "+what+", "+size+"?") + desc.Render(note) + "  " + keys
+	ask := func(what string) string { return "permanently delete " + what + ", " + size + "?" }
+	line := func(ask, note string) string {
+		return "  " + question.Render(ask) + desc.Render(note) + "  " + keys
 	}
 
-	s := line(what, note)
+	s := line(ask(what), note)
 	if ansi.StringWidth(s) > m.width {
-		s = line(what, "")
+		s = line(ask(what), "")
 	}
 	if ansi.StringWidth(s) > m.width && len(files) == 1 {
+		room := max(1, m.width-ansi.StringWidth(line(ask(""), "")))
+		s = line(ask(ansi.Truncate(what, room, ellipsis)), "")
+	}
+	if ansi.StringWidth(s) > m.width {
+		// the keys stay; the question gives way
 		room := max(1, m.width-ansi.StringWidth(line("", "")))
-		s = line(ansi.Truncate(what, room, ellipsis), "")
+		s = line(ansi.Truncate(ask(what), room, ellipsis), "")
 	}
 	return ansi.Truncate(s, m.width, "")
 }
