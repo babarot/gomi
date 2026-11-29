@@ -7,13 +7,36 @@ import { dayLabel } from './time.js';
 import { parse, empty, text, matchTerms, keyRest, boundHint, lastWord, valueTerm, candidates as valueCandidates, KEYS } from './query.js';
 
 export const VIEWS = ['recent', 'places', 'batches', 'picker'];
+// fullDir is where f was deleted from, with ~ written out
+const fullDir = f => f.dir.replace(/^~/, env.home);
+const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+// SORTS are the orders s chooses from: name, short name, and how two files
+// compare
 export const SORTS = [
-  ['Deleted, newest first', (a, b) => b.at - a.at],
-  ['Deleted, oldest first', (a, b) => a.at - b.at],
-  ['Name', (a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1)],
-  ['Size, largest first', (a, b) => b.size - a.size],
-  ['Deleted from', (a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0)],
+  ['Deleted, newest first', 'newest', (a, b) => b.at - a.at],
+  ['Deleted, oldest first', 'oldest', (a, b) => a.at - b.at],
+  ['Name', 'name', (a, b) => cmpStr(a.name.toLowerCase(), b.name.toLowerCase())],
+  ['Size, largest first', 'size', (a, b) => b.size - a.size],
+  ['Deleted from', 'from', (a, b) => cmpStr(fullDir(a), fullDir(b))],
 ];
+// sortFiles puts files in the chosen order, newest first where it does
+// not tell them apart (sortFiles)
+const sortFiles = (m, files) => (m.sort ? files.slice().sort(SORTS[m.sort][2]) : files);
+const newestAt = files => Math.max(...files.map(f => +f.at));
+const oldestAt = files => Math.min(...files.map(f => +f.at));
+export const newest = files => new Date(newestAt(files));
+export const oldest = files => new Date(oldestAt(files));
+// cmpFolds orders two folds by the chosen order (cmpFolds)
+function cmpFolds(m, a, b) {
+  switch (m.sort) {
+    case 1: return oldestAt(a.files) - oldestAt(b.files);
+    case 2: return m.view === 'places' ? cmpStr(fullDir(a.files[0]).toLowerCase(), fullDir(b.files[0]).toLowerCase())
+      : cmpStr(a.files[0].name.toLowerCase(), b.files[0].name.toLowerCase());
+    case 3: { const size = g => g.files.reduce((s, f) => s + f.size, 0); return size(b) - size(a); }
+    case 4: return cmpStr(fullDir(a.files[0]), fullDir(b.files[0]));
+  }
+  return newestAt(b.files) - newestAt(a.files);
+}
 
 // newList is the TUI's state over files, the trash newest first. scope is
 // ui.scope (auto, here or all) and view ui.view.
@@ -126,15 +149,22 @@ export function rows(m) {
 const sameRun = (a, b) => !!a.run && a.run === b.run;
 
 function dayRows(m) {
-  const files = shown(m), out = []; let day = '', head = null;
-  files.forEach((f, i) => {
+  const days = []; let day = '';
+  for (const f of shown(m)) {
     const d = dayLabel(f.at);
-    if (d !== day) { head = { kind: 'day', day: d, files: [] }; out.push(head); day = d; }
-    head.files.push(f);
-    const first = i === 0 || !sameRun(files[i - 1], f) || dayLabel(files[i - 1].at) !== d;
-    const last = i === files.length - 1 || !sameRun(files[i + 1], f) || dayLabel(files[i + 1].at) !== d;
-    out.push({ kind: 'file', file: f, first, last, batch: !first || !last });
-  });
+    if (d !== day || !days.length) { days.push({ day: d, files: [] }); day = d; }
+    days[days.length - 1].files.push(f);
+  }
+  const out = [];
+  for (const d of days) {
+    const files = sortFiles(m, d.files);
+    out.push({ kind: 'day', day: d.day, files });
+    files.forEach((f, i) => {
+      const first = i === 0 || !sameRun(files[i - 1], f);
+      const last = i === files.length - 1 || !sameRun(files[i + 1], f);
+      out.push({ kind: 'file', file: f, first, last, batch: !first || !last });
+    });
+  }
   return out;
 }
 
@@ -149,9 +179,13 @@ function foldRows(m) {
     by[k].total++;
     if (matches(m, f)) by[k].files.push(f);
   }
+  let kept = folds.filter(g => g.files.length);
+  if (m.sort) {
+    kept.forEach(g => { g.files = sortFiles(m, g.files); });
+    kept = kept.slice().sort((a, b) => cmpFolds(m, a, b));
+  }
   const out = [];
-  for (const g of folds) {
-    if (!g.files.length) continue;
+  for (const g of kept) {
     const open = !!m.open[m.view + ':' + g.key] || query(m) !== '';
     out.push({ kind: 'fold', key: g.key, files: g.files, total: g.total, open });
     if (open) g.files.forEach((f, i) => out.push({ kind: 'file', file: f, depth: 1, last: i === g.files.length - 1 }));
@@ -161,7 +195,7 @@ function foldRows(m) {
 
 function pickRows(m) {
   const q = words(m); let files = shown(m);
-  if (!q) files = files.slice().sort(SORTS[m.sort][1]);
+  if (!q) files = files.slice().sort(SORTS[m.sort][2]);
   else files = files.slice().sort((a, b) => pickScore(a, q) - pickScore(b, q));
   return files.map(f => ({ kind: 'file', file: f }));
 }

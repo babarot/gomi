@@ -136,7 +136,7 @@ func (m Model) foldPane(r row, w, h int) string {
 	if m.list.view == viewPlaces {
 		title = shortPath(m.displayPath(r.key), max(0, w-8))
 	} else {
-		title = "rm at " + r.files[0].DeletedAt.In(now().Location()).Format("2006-01-02 15:04")
+		title = "rm at " + newest(r.files).In(now().Location()).Format("2006-01-02 15:04")
 	}
 	top := border.Render("╭─ ") + m.fg(m.palette.Name).Bold(true).Render(title) + " "
 	lines := []string{top + border.Render(strings.Repeat("─", max(0, w-1-ansi.StringWidth(top)))+"╮")}
@@ -153,13 +153,13 @@ func (m Model) foldPane(r row, w, h int) string {
 		count = fmt.Sprintf("%d of %d", len(r.files), r.total)
 	}
 	lines = append(lines, row(label("Files")+value.Render(count)+dim.Render("  "+m.sizeOfFiles(r.files))))
-	newest := r.files[0].DeletedAt.In(now().Location())
-	oldest := r.files[len(r.files)-1].DeletedAt.In(now().Location())
-	when := newest.Format("2006-01-02 15:04")
-	if oldest.Format("2006-01-02 15:04") != when {
-		when = oldest.Format("2006-01-02 15:04") + " – " + newest.Format("15:04")
-		if oldest.YearDay() != newest.YearDay() || oldest.Year() != newest.Year() {
-			when = oldest.Format("2006-01-02") + " – " + newest.Format("2006-01-02")
+	last := newest(r.files).In(now().Location())
+	first := oldest(r.files).In(now().Location())
+	when := last.Format("2006-01-02 15:04")
+	if first.Format("2006-01-02 15:04") != when {
+		when = first.Format("2006-01-02 15:04") + " – " + last.Format("15:04")
+		if first.YearDay() != last.YearDay() || first.Year() != last.Year() {
+			when = first.Format("2006-01-02") + " – " + last.Format("2006-01-02")
 		}
 	}
 	lines = append(lines, row(label("Deleted")+value.Render(when)))

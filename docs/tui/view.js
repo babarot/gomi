@@ -5,19 +5,19 @@ import { env } from './env.js';
 import { spaces, width, fg } from './text.js';
 import { Grid } from './grid.js';
 import { rows, fixCursor, scroll, currentFile } from './list.js';
-import { rowLine, headerLine, filterLine, countLine, helpLine, emptyText } from './view_list.js';
+import { rowLine, headerLine, filterLine, countLine, helpLine, emptyText, sortLine } from './view_list.js';
 import { pane, foldPane } from './view_detail.js';
 import { layout } from './layout.js';
-import { helpBox, sortBox } from './overlay.js';
+import { helpBox } from './overlay.js';
 
-const statusLine = m => (m.status ? [['  ' + m.status, fg(env.P.Selected)]] : []);
+const statusLine = (m, W) => (m.overlay === 'sort' ? sortLine(m, W) : m.status ? [['  ' + m.status, fg(env.P.Selected)]] : []);
 
 // view draws the TUI into a grid
 export function view(m, W, H) {
   const lines = m.detail ? detailView(m, W, H) : listView(m, W, H);
   const g = new Grid(W, H);
   lines.forEach((l, y) => g.put(0, y, l));
-  const box = m.overlay === 'help' ? helpBox(m) : m.overlay === 'sort' ? sortBox(m) : null;
+  const box = m.overlay === 'help' ? helpBox(m) : null;
   if (box) {
     const bw = width(box[0]);
     const x = Math.max(0, Math.floor((W - bw) / 2)), top = Math.max(0, Math.floor((lines.length - box.length) / 2));
@@ -43,11 +43,11 @@ function listView(m, W, H) {
     const p = !r ? [] : r.kind === 'fold' ? foldPane(m, r, l.paneW, l.paneH) : pane(m, r.file, l.paneW, l.paneH);
     shown.forEach((s, i) => { shown[i] = [...s, [spaces(l.listW - width(s)), {}], [' ', {}], ...(p[i] || [])]; });
   }
-  out.push(...shown, countLine(m, rs, n, W), statusLine(m), helpLine(m, W));
+  out.push(...shown, countLine(m, rs, n, W), statusLine(m, W), helpLine(m, W));
   return out;
 }
 
 function detailView(m, W, H) {
   const f = currentFile(m);
-  return [headerLine(m, W), ...(f ? pane(m, f, W, Math.max(8, H - 3)) : []), statusLine(m), helpLine(m, W)];
+  return [headerLine(m, W), ...(f ? pane(m, f, W, Math.max(8, H - 3)) : []), statusLine(m, W), helpLine(m, W)];
 }

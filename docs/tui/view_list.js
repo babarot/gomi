@@ -2,7 +2,7 @@
 import { env } from './env.js';
 import { ELL, sw, truncate, spaces, padR, padL, shortPath, width, cutSegs, ellipsize, fg } from './text.js';
 import { hhmm, janD, dayLabel, shortAgo, compactBytes, plural } from './time.js';
-import { fuzzy, shown, ghost } from './list.js';
+import { fuzzy, shown, ghost, newest, SORTS } from './list.js';
 import { parse, text, isKey } from './query.js';
 
 // onRow gives a style the cursor row's background when the row is under it
@@ -101,7 +101,7 @@ function foldLine(m, r, cur, w) {
   let count = r.files.length + ' ' + plural(r.files.length, 'file');
   if (r.files.length < r.total) count = r.files.length + ' of ' + r.total + ' files';
   let right = count + ' · ' + sizeOf(r.files);
-  if (m.view === 'places') right += '  ' + padL(shortAgo(r.files[0].at), 7);
+  if (m.view === 'places') right += '  ' + padL(shortAgo(newest(r.files)), 7);
   const room = Math.max(0, w - 6 - right.length - 2);
   const segs = rowStart(cur, mark);
   segs.push([r.open ? '▾' : '▸', on(fg(P.Cursor))], [' ', plain]);
@@ -113,7 +113,7 @@ function foldLine(m, r, cur, w) {
 
 // runLabel is an rm in batches: when, and "rm" with what it removed and from where
 function runLabel(r, room, on) {
-  const P = env.P, t = r.files[0].at;
+  const P = env.P, t = newest(r.files);
   const when = dayLabel(t) !== 'Today' ? janD(t) + ' ' + hhmm(t) : hhmm(t);
   const places = new Set(r.files.map(f => f.dir));
   const where = places.size === 1 ? r.files[0].dir : places.size + ' places';
@@ -160,6 +160,7 @@ export function headerLine(m, W) {
   const left = [['gomi', { fg: P.Cursor, b: true }], ['  ' + m.files.length + ' in the trash · ' + sizeOf(m.files), fg(P.Description)]];
   let right = [['view: ' + m.view, fg(P.Description)]];
   if (m.scoped) right = [['in ' + shortPath(env.cwd, Math.max(8, Math.floor(W / 3))), fg(P.FilterPrompt)], [' · ', fg(P.Description)], ...right];
+  if (m.sort) right = [['sort: ' + SORTS[m.sort][1] + ' · ', fg(P.Description)], ...right];
   if (m.sel.size) right = [[m.sel.size + ' selected', fg(P.Selected)], [' · ', fg(P.Description)], ...right];
   const gap = W - 2 - width(left) - width(right);
   if (gap < 1) return cutSegs([[' ', {}], ...left], W);
@@ -209,8 +210,9 @@ export function helpLine(m, W) {
   const detail = [['esc', 'back'], ['n', 'next'], ['p', 'prev'], ['?', 'more']];
   const picker = m.view === 'picker';
   const filter = [['enter', picker ? 'restore' : 'apply'], ['esc', picker ? 'list' : 'clear'], ['tab', 'complete'], ['↑/↓', 'move']];
+  const sort = [['←/→', 'move'], ['1-5', 'choose'], ['enter', 'set'], ['esc', 'close']];
   const max = W - 2; let total = 0; const segs = [['  ', {}]];
-  for (const [k, d] of m.detail ? detail : m.filtering ? filter : list) {
+  for (const [k, d] of m.detail ? detail : m.overlay === 'sort' ? sort : m.filtering ? filter : list) {
     const sep = total > 0 ? ' • ' : '';
     const w = sep.length + k.length + 1 + d.length;
     if (total + w > max && total + 2 < max) { segs.push([' …', fg(P.HelpEllipsis)]); break; }
@@ -219,4 +221,16 @@ export function helpLine(m, W) {
     total += w;
   }
   return ellipsize(segs, W);
+}
+
+// sortLine is the status line while the sort menu is open (sortLine)
+export function sortLine(m, W) {
+  const P = env.P, segs = [['  ', {}], ['sort', { fg: P.Heading, b: true }], [' ', {}]];
+  SORTS.forEach(([, short], i) => {
+    const on = st => (i === m.sortSel ? Object.assign({}, st, { bg: P.CursorRow }) : st);
+    segs.push([' ', on({})], [String(i + 1), on({ fg: P.Cursor, b: true })]);
+    segs.push(i === m.sort ? [' ' + short + ' ✓', on(fg(P.Selected))] : [' ' + short, on(fg(P.Name))]);
+    segs.push([' ', on({})]);
+  });
+  return cutSegs(segs, W);
 }

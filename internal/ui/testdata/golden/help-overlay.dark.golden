@@ -15,7 +15,7 @@
 ── Monday ──│   →/l/pgdn   next page        v          view       │ file · 2B ──
     10:00   │   ←/h/pgup   prev page        /          filter     │        2B
 ── Sun, Jun │                               .          here / all │ file · 2B ──
-    10:00   │ Other                                               │        2B
+    10:00   │ Other                         s          sort       │        2B
 ── Thu, Jun │   esc        reset                                  │ file · 9B ──
     12:00   │   q          quit                                   │        9B
 ── Mon, May │                                                     │file · 17B ──
@@ -133,6 +133,8 @@ L16 78-80 fg=#3c3c3c
 L17 4-9 fg=#777777
 L17 12-13 fg=#ad58b4
 L17 14-19 fg=#bbbbbb bold
+L17 44-45 fg=#ad58b4 bold
+L17 55-59 fg=#e4e4e4
 L17 66-67 fg=#ad58b4
 L17 75-77 fg=#777777
 L18 0-2 fg=#3c3c3c

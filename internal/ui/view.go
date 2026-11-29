@@ -68,10 +68,8 @@ func (m Model) view() string {
 	}
 
 	switch {
-	case m.state.Confirming():
+	case m.state.Confirming(), m.sortMenu:
 		// the status line asks; nothing is drawn over the view
-	case m.sortMenu:
-		view = overlay(view, m.sortMenuView(), m.width)
 	case m.helpOpen:
 		view = overlay(view, m.helpBox(), m.width)
 	}

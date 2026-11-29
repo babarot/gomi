@@ -1,8 +1,7 @@
-// What is drawn over the middle of the view: the keys ? shows and the
-// picker's sort menu (overlay.go).
+// What is drawn over the middle of the view: the keys ? shows
+// (overlay.go).
 import { env } from './env.js';
 import { padR, spaces, width, fg } from './text.js';
-import { SORTS } from './list.js';
 
 // boxed puts lines in a rounded frame of color, padX columns in from it
 function boxed(body, color, padX = 1) {
@@ -25,8 +24,7 @@ export function helpBox(m) {
   if (folds) move.b.push(k('l/→', 'open'), k('h/←', 'close'));
   else move.b.push(k('→/l/pgdn', 'next page'), k('←/h/pgup', 'prev page'));
   const files = { name: 'Files', b: [k('enter', 'restore'), k('space', 'select')] };
-  const views = { name: 'Views', b: [k('v', 'view'), k('/', 'filter'), k('.', 'here / all')] };
-  if (m.view === 'picker') views.b.push(k('s', 'sort (picker)'));
+  const views = { name: 'Views', b: [k('v', 'view'), k('/', 'filter'), k('.', 'here / all'), k('s', 'sort')] };
   const preview = { name: 'Preview', b: [k('↑/k', 'preview up'), k('↓/j', 'preview down'), k('u', '½ page up'), k('d', '½ page down'), k('n', 'next'), k('p', 'prev'), k('esc', 'back')] };
   // ? itself is not listed: its binding has no help of its own
   const other = { name: 'Other', b: [k('esc', 'reset'), k('q', 'quit')] };
@@ -52,15 +50,4 @@ export function helpBox(m) {
   }
   body.push([], [['? esc q close', fg(P.Description)]]);
   return boxed(body, P.Cursor);
-}
-
-// sortBox is the picker's orders, numbered, the one in use checked
-export function sortBox(m) {
-  const P = env.P;
-  const body = [[[' Sort', { fg: P.Heading, b: true }]]];
-  SORTS.forEach(([name], i) => {
-    const on = st => (i === m.sortSel ? Object.assign({}, st, { bg: P.CursorRow }) : st);
-    body.push([[' ' + (i + 1) + ' ', on({ fg: P.Cursor, b: true })], [padR(name, 24), on(fg(P.Name))], [(i === m.sort ? '✓' : ' ') + ' ', on(fg(P.Selected))]]);
-  });
-  return boxed(body, P.Cursor, 0);
 }

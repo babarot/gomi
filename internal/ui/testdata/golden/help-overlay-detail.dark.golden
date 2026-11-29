@@ -18,7 +18,7 @@
 │                              │   v          view              ←/h/pgup   prev page   │                               │
 │                              │   /          filter                                   │                               │
 │                              │   .          here / all      Other                    │                               │
-│                              │                                esc        reset       │                               │
+│                              │   s          sort              esc        reset       │                               │
 │                              │                                q          quit        │                               │
 │                              │                                                       │                               │
 │                              │ ? esc q close                                         │                               │
@@ -165,6 +165,8 @@ L19 87-88 fg=#ad58b4
 L19 119-120 fg=#eeeedd
 L20 0-1 fg=#eeeedd
 L20 31-32 fg=#ad58b4
+L20 35-36 fg=#ad58b4 bold
+L20 46-50 fg=#e4e4e4
 L20 64-67 fg=#ad58b4 bold
 L20 75-80 fg=#e4e4e4
 L20 87-88 fg=#ad58b4
