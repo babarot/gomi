@@ -397,9 +397,9 @@ func (m Model) switchView() (Model, tea.Cmd) {
 
 // updateFilter handles keys while the filter has the focus: enter keeps
 // what was typed, esc drops it, and the arrows still move the cursor. In
-// the picker, enter restores and tab selects, as they do in the list, and
+// the picker, enter restores, as it does in the list, space is typed, and
 // esc hands the focus to the list, keeping what was typed, so that keys
-// such as v work there.
+// such as space and v work there.
 func (m Model) updateFilter(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	t := now()
 	if m.list.view == viewPicker {
