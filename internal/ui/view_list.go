@@ -238,8 +238,8 @@ func (m Model) fillRow(s string, onCursor bool, w int) string {
 	return ansi.Truncate(s, w, "")
 }
 
-// foldLine is a directory in places or a run in batches: ▸ or ▾, what it
-// is, and how many files it holds and their size on the right.
+// foldLine is a run in batches: ▸ or ▾, when it ran and what it removed,
+// and how many files it holds and their size on the right.
 func (m Model) foldLine(r row, onCursor bool, w int) string {
 	on := m.rowStyle(onCursor)
 	plain := on(lipgloss.NewStyle())
@@ -269,18 +269,10 @@ func (m Model) foldLine(r row, onCursor bool, w int) string {
 		count = fmt.Sprintf("%d of %d files", len(r.files), r.total)
 	}
 	right := count + " · " + m.sizeOfFiles(r.files)
-	if m.list.view == viewPlaces {
-		right += "  " + fmt.Sprintf("%*s", agoWidth, shortAgo(newest(r.files)))
-	}
 	room := max(0, w-6-ansi.StringWidth(right)-2)
 
 	doomed := m.anyDoomed(r.files)
-	var label string
-	if m.list.view == viewPlaces {
-		label = on(m.nameStyle(m.palette.Name, doomed)).Render(shortPath(m.displayPath(r.key), room))
-	} else {
-		label = m.runLabel(r, room, on)
-	}
+	label := m.runLabel(r, room, on)
 	line := m.rowStart(onCursor, mark, doomed) + on(m.fg(m.palette.Cursor)).Render(arrow) + plain.Render(" ") + label
 	line += plain.Render(strings.Repeat(" ", max(1, w-1-ansi.StringWidth(line)-ansi.StringWidth(right))))
 	line += dim.Render(right)
@@ -428,7 +420,10 @@ func (m Model) fileLine(r row, onCursor bool, w int) string {
 	}
 	b.WriteString(on(m.fg(markColor)).Bold(true).Render(mark) + plain.Render(" "))
 	clock := ""
-	if r.first {
+	switch {
+	case r.dated:
+		clock = f.DeletedAt.In(now().Location()).Format("Jan 2")
+	case r.first:
 		clock = f.DeletedAt.In(now().Location()).Format("15:04")
 	}
 	b.WriteString(pad(on(m.fg(m.palette.Description)).Render(clock), colJoin-colTime))

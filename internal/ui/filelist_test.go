@@ -1,11 +1,14 @@
 package ui
 
 import (
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/gomi/internal/config"
@@ -244,17 +247,20 @@ func TestQueueSizes(t *testing.T) {
 	}
 }
 
-func TestFileList_Places(t *testing.T) {
+// group by where files came from has a heading for each directory, the
+// files under it, as places had a fold for each
+func TestFileList_GroupByFrom(t *testing.T) {
 	l := testList()
-	l.setView(viewPlaces, listNow)
+	l.sort = sortByFrom
 	rows := l.rows(listNow)
-	// every file was deleted from /home/user, so one fold, opened
-	if len(rows) != 5 || rows[0].kind != rowFold || !rows[0].open {
-		t.Fatalf("rows = %d, first %v; want one open fold of 4 files", len(rows), rows[0].kind)
+	// every file was deleted from /home/user, so one heading
+	if len(rows) != 5 || rows[0].kind != rowDay || len(rows[0].files) != 4 {
+		t.Fatalf("rows = %d, first %v; want one heading of 4 files", len(rows), rows[0].kind)
 	}
-	l.toggle(false, listNow)
-	if got := len(l.rows(listNow)); got != 1 {
-		t.Errorf("rows after closing = %d, want 1", got)
+	for _, r := range rows[1:] {
+		if !r.dated || r.batch {
+			t.Errorf("%s: dated %v, batch %v; want the day and no join", r.file.Name, r.dated, r.batch)
+		}
 	}
 }
 
@@ -274,14 +280,37 @@ func TestFileList_BatchesKeepsCursorOnFile(t *testing.T) {
 }
 
 func TestStartView(t *testing.T) {
-	cfg := config.UI{View: "batches", Views: []string{"places", "batches"}}
+	cfg := config.UI{View: "batches", Views: []string{"group", "batches"}}
 	if got := startView(cfg); got != "batches" {
 		t.Errorf("startView = %q, want batches", got)
 	}
 	// a view ui.views does not have starts with the first of them
-	cfg.View = "recent"
-	if got := startView(cfg); got != "places" {
-		t.Errorf("startView = %q, want places", got)
+	cfg.View = "picker"
+	if got := startView(cfg); got != "group" {
+		t.Errorf("startView = %q, want group", got)
+	}
+}
+
+// recent and places, the names before group, are read as group, places by
+// where files came from; ui.views keeps each view once
+func TestReadViews(t *testing.T) {
+	tests := []struct {
+		view      string
+		views     []string
+		wantView  string
+		wantViews []string
+		wantSort  int
+	}{
+		{"places", []string{"recent", "places", "batches", "picker"}, "group", []string{"group", "batches", "picker"}, sortByFrom},
+		{"recent", []string{"recent", "places", "batches", "picker"}, "group", []string{"group", "batches", "picker"}, 0},
+		{"batches", []string{"places", "batches"}, "batches", []string{"group", "batches"}, 0},
+		{"group", nil, "group", nil, 0},
+	}
+	for _, tt := range tests {
+		cfg, sort := readViews(config.UI{View: tt.view, Views: tt.views})
+		if cfg.View != tt.wantView || !slices.Equal(cfg.Views, tt.wantViews) || sort != tt.wantSort {
+			t.Errorf("readViews(%q, %v) = %q, %v, %d; want %q, %v, %d", tt.view, tt.views, cfg.View, cfg.Views, sort, tt.wantView, tt.wantViews, tt.wantSort)
+		}
 	}
 }
 
@@ -400,5 +429,94 @@ func TestConfirmLine_KeysStayWhenNarrow(t *testing.T) {
 		if got := ansi.StringWidth(line); got > w {
 			t.Errorf("width %d: the line is %d wide: %q", w, got, line)
 		}
+	}
+}
+
+// The bands of group follow the order: a name that does not start with A
+// to Z goes under #, first; a size goes under its unit, and a size not
+// known yet under "being sized", last
+func TestFileList_Bands(t *testing.T) {
+	sized := func(name string, size int64, known bool) File {
+		f := listFile(name, time.Hour, "")
+		f.Size, f.SizeKnown = size, known
+		return f
+	}
+	l := newFileList()
+	l.sizeOf = func(f File) (int64, bool) { return f.Size, f.SizeKnown }
+	l.setFiles([]File{
+		sized(".cache", 3<<30, true), sized("2026.pdf", 100<<10, true), sized("Makefile", 2<<20, true),
+		sized("main.go", 800, true), sized("ünicode", 5<<40, true), sized("dir", 0, false),
+	}, listNow)
+	heads := func() []string {
+		var out []string
+		for _, r := range l.rows(listNow) {
+			if r.kind == rowDay {
+				out = append(out, fmt.Sprintf("%s:%d", r.day, len(r.files)))
+			}
+		}
+		return out
+	}
+	l.sort = 2
+	if got, want := heads(), []string{"#:3", "D:1", "M:2"}; !slices.Equal(got, want) {
+		t.Errorf("name bands = %v, want %v", got, want)
+	}
+	l.sort = sortBySize
+	if got, want := heads(), []string{"TB:1", "GB:1", "MB:1", "KB:1", "B:1", "being sized:1"}; !slices.Equal(got, want) {
+		t.Errorf("size bands = %v, want %v", got, want)
+	}
+}
+
+// a selects the band the cursor is in: by where files came from, only the
+// files of that very directory, not those of a directory under it
+func TestFileList_BandFilesExactDirectory(t *testing.T) {
+	from := func(name, dir string) File {
+		f := listFile(name, time.Hour, "")
+		f.OriginalPath = filepath.Join(dir, name)
+		return f
+	}
+	l := newFileList()
+	l.home = "/home/user"
+	l.setFiles([]File{
+		from("a", "/home/user/src"), from("b", "/home/user/src/webapp"), from("c", "/home/user/src"), from("d", "/home/user/src-old"),
+	}, listNow)
+	l.sort = sortByFrom
+	l.fixCursor(l.rows(listNow)) // on a, under ~/src
+	var names []string
+	for _, f := range l.bandFiles(listNow) {
+		names = append(names, f.Name)
+	}
+	if want := []string{"a", "c"}; !slices.Equal(names, want) {
+		t.Errorf("band files = %v, want %v", names, want)
+	}
+}
+
+// ctrl+a selects every file shown, and drops them all when they are all
+// selected; a selects the band under the cursor
+func TestUpdate_SelectAllAndBand(t *testing.T) {
+	withNow(t)
+	m := newTestModel()
+	a, b, c := listFile("a", time.Hour, ""), listFile("b", 2*time.Hour, ""), listFile("c", 30*time.Hour, "")
+	m.list.setFiles([]File{a, b, c}, listNow)
+	ctrlA := tea.KeyPressMsg{Code: 'a', Mod: tea.ModCtrl}
+
+	updated, _ := m.Update(ctrlA)
+	m = asModel(t, updated)
+	if len(m.selection.items) != 3 {
+		t.Fatalf("ctrl+a selected %d, want 3", len(m.selection.items))
+	}
+	updated, _ = m.Update(ctrlA)
+	m = asModel(t, updated)
+	if len(m.selection.items) != 0 {
+		t.Fatalf("ctrl+a again left %d selected, want 0", len(m.selection.items))
+	}
+
+	// a and b were deleted today, c yesterday
+	updated, _ = m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
+	m = asModel(t, updated)
+	if len(m.selection.items) != 2 || m.selection.Contains(c) {
+		t.Errorf("a selected %v, want a and b", m.selection.items)
+	}
+	if f, _ := m.list.current(listNow); f != a {
+		t.Errorf("a moved the cursor to %v", f.Name)
 	}
 }

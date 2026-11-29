@@ -16,7 +16,7 @@ import { update } from './update.js';
 //   shell          { ls(): names, rm(name): whether there was such a file }
 //                  for the commands typed at the prompt
 export function createTerminal(opts = {}) {
-  const o = Object.assign({ cwd: '~/work', home: '/Users/you', now: () => new Date(), scope: 'auto', view: 'recent', previewDelay: 80, shell: {} }, opts);
+  const o = Object.assign({ cwd: '~/work', home: '/Users/you', now: () => new Date(), scope: 'auto', view: 'group', previewDelay: 80, shell: {} }, opts);
   Object.assign(env, { cwd: o.cwd, home: o.home, now: o.now, previewDelay: o.previewDelay, P: PALETTE.dark });
 
   const files = [];          // the trash, newest first

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"log/slog"
 	"os"
 	"slices"
 	"time"
@@ -119,7 +120,7 @@ type Model struct {
 
 // NewModel creates a new UI model instance
 func NewModel(t trash.Trash, files []*trash.File, opts RenderOptions) Model {
-	uiCfg := opts.Config
+	uiCfg, startSort := readViews(opts.Config)
 
 	// Convert trash files to UI files
 	var fileList []File
@@ -135,6 +136,7 @@ func NewModel(t trash.Trash, files []*trash.File, opts RenderOptions) Model {
 	home, _ := os.UserHomeDir()
 	list := newFileList()
 	list.view = startView(uiCfg)
+	list.sort = startSort
 	list.startScope = uiCfg.Scope
 	if wd, err := getwd(); err == nil {
 		list.cwd = wd
@@ -225,12 +227,49 @@ func (m Model) waitsForCursor() bool {
 	return true
 }
 
+// defaultViews are the views v goes through when ui.views is not set
+var defaultViews = []string{viewGroup, viewBatches, viewPicker}
+
+// readViews reads ui.view and ui.views written with the names of the
+// views before group: recent is group, and places is group by where files
+// came from, which sort says. Two names that read as one view are kept
+// once. Old names are logged, not refused: a config file written by an
+// older gomi has them, and gomi has to start.
+func readViews(cfg config.UI) (config.UI, int) {
+	sort := 0
+	read := func(v string) string {
+		switch v {
+		case "recent":
+			return viewGroup
+		case "places":
+			return viewGroup
+		}
+		return v
+	}
+	old := slices.ContainsFunc(append([]string{cfg.View}, cfg.Views...), func(v string) bool { return v == "recent" || v == "places" })
+	if cfg.View == "places" {
+		sort = sortByFrom
+	}
+	cfg.View = read(cfg.View)
+	var views []string
+	for _, v := range cfg.Views {
+		if v = read(v); !slices.Contains(views, v) {
+			views = append(views, v)
+		}
+	}
+	cfg.Views = views
+	if old {
+		slog.Info("ui.view and ui.views name recent and places, the views before group; they are read as group")
+	}
+	return cfg, sort
+}
+
 // startView is the view the list starts in: ui.view when ui.views has it,
 // else the first of ui.views
 func startView(cfg config.UI) string {
 	views := cfg.Views
 	if len(views) == 0 {
-		views = []string{viewRecent, viewPlaces, viewBatches, viewPicker}
+		views = defaultViews
 	}
 	if slices.Contains(views, cfg.View) {
 		return cfg.View

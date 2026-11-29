@@ -153,12 +153,14 @@ type UI struct {
 	// terminal ("40%"); empty is DefaultHeight
 	Height string `yaml:"height" validate:"validHeight|allowEmpty"`
 
-	// View is the view the list starts in: "recent", "places", "batches"
-	// or "picker"; empty is the first of Views
-	View string `yaml:"view" validate:"omitempty,oneof=recent places batches picker"`
+	// View is the view the list starts in: "group", "batches" or "picker";
+	// empty is the first of Views. "recent" and "places", the names before
+	// group, are read as group (places by where files came from).
+	View string `yaml:"view" validate:"omitempty,oneof=group batches picker recent places"`
 
-	// Views are the views v goes through, in order; empty is all of them
-	Views []string `yaml:"views" validate:"omitempty,dive,oneof=recent places batches picker"`
+	// Views are the views v goes through, in order; empty is all of them.
+	// "recent" and "places" are read as group.
+	Views []string `yaml:"views" validate:"omitempty,dive,oneof=group batches picker recent places"`
 
 	// Scope is what the list starts with: "here" for the files deleted
 	// where gomi was started and under it, "all" for every file, or

@@ -1,5 +1,5 @@
 -- screen --
- gomi  12 in the trash · 1.7K                                                                              view: recent
+ gomi  12 in the trash · 1.7K                                                                               view: group
 ── Today ────────────────────────────────────────── 2 files · 166B ── ╭─ main.go ──────────────────────────────────────╮
 ▎   10:00   main.go               ~/projects/gomi              72B    │ From     ~/projects/gomi                       │
     07:00   notes/                ~/docs                       94B    │ Deleted  2025-06-15 10:00  2 hours ago         │
@@ -28,7 +28,7 @@
                                                                       ╰────────────────────────────────────────────────╯
   12 files   ! a file has its name now   + its folder is gone
 
-  ↑/k up • ↓/j down • enter restore • space select • / filter • v view • ? more
+  ↑/k up • ↓/j down • enter restore • space select • a band • / filter • v view • ? more
 -- styles --
 L1 1-5 fg=#ad58b4 bold
 L1 7-119 fg=#777777
@@ -198,10 +198,13 @@ L30 38-43 fg=#626262
 L30 44-50 fg=#4a4a4a
 L30 51-52 fg=#3c3c3c
 L30 53-54 fg=#626262
-L30 55-61 fg=#4a4a4a
-L30 62-63 fg=#3c3c3c
-L30 64-65 fg=#626262
-L30 66-70 fg=#4a4a4a
+L30 55-59 fg=#4a4a4a
+L30 60-61 fg=#3c3c3c
+L30 62-63 fg=#626262
+L30 64-70 fg=#4a4a4a
 L30 71-72 fg=#3c3c3c
 L30 73-74 fg=#626262
 L30 75-79 fg=#4a4a4a
+L30 80-81 fg=#3c3c3c
+L30 82-83 fg=#626262
+L30 84-88 fg=#4a4a4a

@@ -148,6 +148,8 @@ func keyMsg(name string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyRight}
 	case "backspace":
 		return tea.KeyPressMsg{Code: tea.KeyBackspace}
+	case "ctrl+a":
+		return tea.KeyPressMsg{Code: 'a', Mod: tea.ModCtrl}
 	}
 	r := []rune(name)[0]
 	return tea.KeyPressMsg{Code: r, Text: name}
@@ -340,31 +342,39 @@ var goldenCases = []goldenCase{
 	{name: "list-wide-down", width: 120, keys: []string{"down"}},
 	{name: "list-preview-below", opts: func(o *RenderOptions) { o.Config.Preview.Position = "below" }},
 	{name: "list-preview-right", width: 100, opts: func(o *RenderOptions) { o.Config.Preview.Position = "right" }, keys: []string{"down", "down", "down"}},
-	{name: "view-places", opts: withView("places")},
-	{name: "view-places-close", opts: withView("places"), keys: []string{"h", "j", "l"}},
+	{name: "config-places", opts: withView("places")},
+	{name: "config-recent", opts: withView("recent")},
 	{name: "view-batches", opts: withView("batches"), keys: []string{"j", "j", "j", "l", "j"}},
 	{name: "view-switch", keys: []string{"j", "v"}},
-	{name: "view-fold-select", opts: withView("places"), keys: []string{"space"}},
+	{name: "view-fold-select", opts: withView("batches"), keys: []string{"space"}},
 	{name: "view-fold-preview", width: 120, opts: withView("batches"), keys: []string{"j", "j", "j"}},
-	{name: "view-fold-delete", opts: func(o *RenderOptions) { withView("places")(o); o.DeleteEnabled = true }, keys: []string{"D"}},
+	{name: "view-fold-delete", opts: func(o *RenderOptions) { withView("batches")(o); o.DeleteEnabled = true }, keys: []string{"D"}},
 	{name: "picker", opts: withView("picker")},
 	{name: "picker-typing", opts: withView("picker"), keys: []string{"n", "t", "s"}},
 	{name: "picker-path", opts: withView("picker"), keys: []string{"t", "m", "p"}},
 	{name: "picker-esc-view", opts: withView("picker"), keys: []string{"r", "e", "esc", "v"}},
 	{name: "picker-sort-menu", opts: withView("picker"), keys: []string{"esc", "s", "j", "j"}},
 	{name: "picker-sorted", opts: withView("picker"), keys: []string{"esc", "s", "3"}},
-	{name: "sort-menu-recent", keys: []string{"s", "l", "l"}},
-	{name: "recent-sorted", keys: []string{"s", "4"}},
-	{name: "places-sorted", opts: withView("places"), keys: []string{"s", "4"}},
-	{name: "places-sorted-oldest", opts: withView("places"), keys: []string{"s", "2", "j"}},
+	{name: "sort-menu-group", keys: []string{"s", "l", "l"}},
+	{name: "group-oldest", keys: []string{"s", "2"}},
+	{name: "group-name", keys: []string{"s", "3"}},
+	{name: "group-size", keys: []string{"s", "4"}},
+	{name: "group-from", keys: []string{"s", "5"}},
+	{name: "group-band-select", keys: []string{"s", "5", "j", "j", "a"}},
+	{name: "group-band-twice", keys: []string{"s", "5", "j", "j", "a", "a"}},
+	{name: "group-band-day", keys: []string{"j", "a"}},
+	{name: "batches-band", opts: withView("batches"), keys: []string{"j", "a"}},
+	{name: "select-all", keys: []string{"ctrl+a"}},
+	{name: "select-all-twice", keys: []string{"ctrl+a", "ctrl+a"}},
+	{name: "select-all-filtered", keys: append(typed([]string{"/"}, "from:docs"), "enter", "ctrl+a")},
 	{name: "batches-sorted", opts: withView("batches"), keys: []string{"s", "3"}},
-	{name: "sorted-unsized", loading: true, opts: withView("places"), keys: []string{"s", "4"}},
-	{name: "view-to-picker", keys: []string{"v", "v", "v"}},
+	{name: "group-size-unsized", loading: true, keys: []string{"s", "4"}},
+	{name: "view-to-picker", keys: []string{"v", "v"}},
 	{name: "scope-here", cwd: "/home/user/projects/gomi"},
 	{name: "scope-all", cwd: "/home/user/projects/gomi", keys: []string{"."}},
 	{name: "scope-config-here", cwd: "/srv", opts: withScope("here")},
 	{name: "scope-config-all", cwd: "/home/user/projects/gomi", opts: withScope("all")},
-	{name: "scope-places", cwd: "/home/user/docs", opts: withView("places")},
+	{name: "scope-from", cwd: "/home/user/docs", opts: withView("places")},
 	{name: "scope-nothing-here", cwd: "/home/user/projects/gomi", keys: []string{"/", "z", "z", "z"}},
 	{name: "help-overlay", keys: []string{"?"}},
 	{name: "help-overlay-detail", width: 120, keys: []string{"detail", "?"}},
@@ -401,7 +411,7 @@ var goldenCases = []goldenCase{
 	{name: "detail-help", keys: []string{"detail", "?"}},
 	{name: "detail-loading", keys: []string{"down", "detail"}, loading: true},
 	{name: "detail-taken", keys: []string{"down", "down", "down", "down", "down", "detail"}},
-	{name: "view-places-marks", width: 120, opts: withView("places"), keys: []string{"G"}},
+	{name: "group-from-marks", width: 120, opts: withView("places"), keys: []string{"G"}},
 
 	// delete confirmation
 	{name: "confirm-list", opts: withDelete, keys: []string{"D"}},

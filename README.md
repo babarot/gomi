@@ -66,7 +66,7 @@ rm -b
 This opens the trash under the prompt, using the rows below it (see `ui.height`):
 
 ```
- gomi  12 in the trash · 1.7K                 in ~/projects/gomi · view: recent
+ gomi  12 in the trash · 1.7K                  in ~/projects/gomi · view: group
 ── Today ─────────────────────────────────────────────────────── 1 file · 72B ──
 ▎   10:00   main.go                    ~/projects/gomi                    72B
 ── Thursday ─────────────────────────────────────────────────── 2 files · 78B ──
@@ -74,7 +74,7 @@ This opens the trash under the prompt, using the rows below it (see `ui.height`)
           └ config.yaml                ~/projects/gomi                    34B !
 ```
 
-- `enter` restores the file under the cursor, or the selected files. `space` selects the file under the cursor, or every file of a directory or a batch; pressing it again drops them.
+- `enter` restores the file under the cursor, or the selected files. `space` selects the file under the cursor, or every file of a batch; `a` selects every file under the heading (or in the batch) the cursor is in, and `ctrl+a` every file shown. Pressing them again drops those files.
 - When the terminal is wide enough, the list shows a preview of the file under the cursor on its right (see `ui.preview.position`).
 - `/` narrows the list by name or by the directory a file was deleted from. `esc` clears what was typed, then the selection. A term looks at one thing only:
   - `name:iso`: part of the file's name
@@ -85,11 +85,10 @@ This opens the trash under the prompt, using the rows below it (see `ui.height`)
   Two `size:` or `deleted:` terms make a range (`size:>1GB size:<10GB`). While typing, `tab` completes a key and goes round the values of `name:` and `from:` that the rest of the filter leaves, and the faint text after the cursor says what comes next.
 - `.` switches between the files deleted in the current directory and every file. The list starts with the files deleted here when there are any (see `ui.scope`).
 - `v` goes to the next view:
-  - `recent`: the files by the day they were deleted, the files deleted by one command drawn together
-  - `places`: the files by the directory they were deleted from; `l` and `h` open and close a directory
+  - `group`: the files under headings that follow the order `s` chooses: the day they were deleted (the files deleted by one command drawn together), the first letter of the name, the unit of the size, or the directory they were deleted from
   - `batches`: the files by the command that deleted them; `l` and `h` open and close a batch
   - `picker`: one row a file, typing to find it as in fzf; `esc` hands the keys to the list, where `space` selects
-- `s` chooses the order on the status line: newest or oldest first, by name, largest first, or by where a file was deleted from. `recent` keeps its days and orders the files under each; `places` and `batches` order the folds and the files in them; the picker orders the files while the filter has no words. The header says the order when it is not newest first.
+- `s` chooses the order on the status line: newest or oldest first, by name, largest first, or by where a file was deleted from. `group` puts the files under headings that follow it, the headings in the same order; `batches` orders the batches and the files in them; the picker orders the files while the filter has no words. The header says the order when it is not newest first.
 - `?` shows every key.
 - A click puts the cursor on a file, a click on `view:` in the header goes to the next view as `v` does, and the wheel moves the cursor in the list and scrolls the preview under the pointer. This works while typing in the filter too, keeping what was typed. Dragging the edge of the preview beside the list resizes it, and a double click on the edge puts it back; the size is kept for the next launch in `$XDG_STATE_HOME/gomi/state.json` (`~/.local/state/gomi/state.json`). Restoring and deleting stay on keys. While gomi takes the mouse, hold Shift (Option in some terminals) to select text on the screen.
 
@@ -245,8 +244,10 @@ core:
 # Controls how files and directories are displayed in both list and detail views.
 ui:
   height: auto # rows below the prompt, at least half the terminal; or a number ("30") or a share ("40%")
-  view: recent # the view the list starts in: recent, places, batches or picker
-  views: [recent, places, batches, picker] # the views v goes through
+  view: group # the view the list starts in: group, batches or picker
+  views: [group, batches, picker] # the views v goes through
+  # recent and places, the views before group, are still read: both as group,
+  # places by where the files were deleted from
   scope: auto # what the list starts with: here (files deleted in this directory), all, or auto (here when there are any)
   theme: gomi # or catppuccin-mocha, catppuccin-latte, nord
   density: spacious # not used; each file takes one row

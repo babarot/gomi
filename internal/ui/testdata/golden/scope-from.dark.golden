@@ -1,0 +1,67 @@
+-- screen --
+ gomi  12 in the trash · 1.7K              sort: from · in ~/docs · view: group
+── ~/docs ────────────────────────────────────────────────────── 1 file · 94B ──
+▎   Jun 15  notes/                     ~/docs                             94B   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  1 file
+
+  ↑/k up • ↓/j down • enter restore • space select • a band • / filter • v view…
+-- styles --
+L1 1-5 fg=#ad58b4 bold
+L1 7-55 fg=#777777
+L1 56-65 fg=#7aa2f7
+L1 66-79 fg=#777777
+L2 0-2 fg=#3c3c3c
+L2 3-9 fg=#bbbbbb bold
+L2 10-64 fg=#3c3c3c
+L2 65-77 fg=#777777
+L2 78-80 fg=#3c3c3c
+L3 0-4 fg=#ad58b4 bg=#2e2e2e
+L3 4-12 fg=#777777 bg=#2e2e2e
+L3 12-39 fg=#7aa2f7 bg=#2e2e2e bold
+L3 39-80 fg=#777777 bg=#2e2e2e
+L28 2-8 fg=#777777
+L30 2-5 fg=#626262
+L30 6-8 fg=#4a4a4a
+L30 9-10 fg=#3c3c3c
+L30 11-14 fg=#626262
+L30 15-19 fg=#4a4a4a
+L30 20-21 fg=#3c3c3c
+L30 22-27 fg=#626262
+L30 28-35 fg=#4a4a4a
+L30 36-37 fg=#3c3c3c
+L30 38-43 fg=#626262
+L30 44-50 fg=#4a4a4a
+L30 51-52 fg=#3c3c3c
+L30 53-54 fg=#626262
+L30 55-59 fg=#4a4a4a
+L30 60-61 fg=#3c3c3c
+L30 62-63 fg=#626262
+L30 64-70 fg=#4a4a4a
+L30 71-72 fg=#3c3c3c
+L30 73-74 fg=#626262
+L30 75-79 fg=#4a4a4a
+L30 79-80 fg=#3c3c3c

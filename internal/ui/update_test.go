@@ -759,10 +759,10 @@ func TestTargets(t *testing.T) {
 
 func TestNextView(t *testing.T) {
 	m := newTestModel()
-	m.config.Views = []string{"batches", "recent"}
-	m.list.view = viewRecent
+	m.config.Views = []string{"batches", "group"}
+	m.list.view = viewGroup
 	if got := m.nextView(); got != "batches" {
-		t.Errorf("nextView after recent = %q, want batches (the views wrap)", got)
+		t.Errorf("nextView after group = %q, want batches (the views wrap)", got)
 	}
 }
 
@@ -887,7 +887,7 @@ func TestUpdate_HelpOverlay(t *testing.T) {
 		// the keys go to the key list, not the view under it
 		updated, _ = m.Update(tea.KeyPressMsg{Code: 'v', Text: "v"})
 		m = asModel(t, updated)
-		if m.list.view != viewRecent {
+		if m.list.view != viewGroup {
 			t.Error("v changed the view under the key list")
 		}
 		updated, cmd := m.Update(closeKey)

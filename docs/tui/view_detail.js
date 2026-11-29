@@ -62,7 +62,7 @@ export function foldPane(m, r, w, h) {
   const P = env.P, B = fg(P.Border);
   const inner = Math.max(0, w - 4);
   const row = segs => frameRow(ellipsize(segs, inner), inner);
-  const title = m.view === 'places' ? shortPath(r.key, Math.max(0, w - 8)) : 'rm at ' + ymdhm(newestOf(r.files));
+  const title = 'rm at ' + ymdhm(newestOf(r.files));
   const top = [['╭─ ', B], [title, { fg: P.Name, b: true }], [' ', {}]];
   const lines = [[...top, ['─'.repeat(Math.max(0, w - 1 - width(top))) + '╮', B]]];
   const count = r.files.length < r.total ? r.files.length + ' of ' + r.total : String(r.files.length);

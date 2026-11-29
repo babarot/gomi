@@ -1,0 +1,139 @@
+-- screen --
+ gomi  12 in the trash · 1.7K                          sort: name · view: group
+── A ────────────────────────────────────────────────────────── 3 files · 16B ──
+▎   Jun 10  a-very-long-file-name-fo…  ~/projects/gomi                     2B   
+    Jun 9   another-quite-long-file-…  ~/projects/gomi                     2B
+    Jun 14  archive.bin                ~/Downloads                        12B
+── C ─────────────────────────────────────────────────────────── 1 file · 34B ──
+    Jun 12  config.yaml                ~/projects/gomi                    34B !
+── L ────────────────────────────────────────────────────────── 1 file · 1.4K ──
+    Jun 13  long.txt                   ~/projects/gomi                   1.4K
+── M ─────────────────────────────────────────────────────────── 1 file · 72B ──
+    Jun 15  main.go                    ~/projects/gomi                    72B
+── N ─────────────────────────────────────────────────────────── 1 file · 94B ──
+    Jun 15  notes/                     ~/docs                             94B
+── O ──────────────────────────────────────────────────────────── 1 file · 4B ──
+    May 6   old.log                    /tmp                                4B +
+── R ────────────────────────────────────────────────────────── 2 files · 61B ──
+    Jun 12  README.md                  ~/projects/gomi                    44B
+    May 26  report.csv                 /tmp                               17B +
+── T ──────────────────────────────────────────────────────────── 1 file · 9B ──
+    Jun 5   todo.txt                   ~/projects/gomi                     9B
+── Y ──────────────────────────────────────────────────────────── 1 file · 2B ──
+    Jun 8   yet-another-long-file-na…  ~/projects/gomi                     2B
+
+
+
+
+
+  12 files   ! a file has its name now   + its folder is gone
+
+  ↑/k up • ↓/j down • enter restore • space select • a band • / filter • v view…
+-- styles --
+L1 1-5 fg=#ad58b4 bold
+L1 7-79 fg=#777777
+L2 0-2 fg=#3c3c3c
+L2 3-4 fg=#bbbbbb bold
+L2 5-63 fg=#3c3c3c
+L2 64-77 fg=#777777
+L2 78-80 fg=#3c3c3c
+L3 0-4 fg=#ad58b4 bg=#2e2e2e
+L3 4-12 fg=#777777 bg=#2e2e2e
+L3 12-39 fg=#e4e4e4 bg=#2e2e2e bold
+L3 39-80 fg=#777777 bg=#2e2e2e
+L4 4-9 fg=#777777
+L4 12-37 fg=#e4e4e4 bold
+L4 39-77 fg=#777777
+L5 4-10 fg=#777777
+L5 12-23 fg=#e4e4e4 bold
+L5 39-77 fg=#777777
+L6 0-2 fg=#3c3c3c
+L6 3-4 fg=#bbbbbb bold
+L6 5-64 fg=#3c3c3c
+L6 65-77 fg=#777777
+L6 78-80 fg=#3c3c3c
+L7 4-10 fg=#777777
+L7 12-23 fg=#e4e4e4 bold
+L7 39-77 fg=#777777
+L7 78-79 fg=#f7768e bold
+L8 0-2 fg=#3c3c3c
+L8 3-4 fg=#bbbbbb bold
+L8 5-63 fg=#3c3c3c
+L8 64-77 fg=#777777
+L8 78-80 fg=#3c3c3c
+L9 4-10 fg=#777777
+L9 12-20 fg=#e4e4e4 bold
+L9 39-77 fg=#777777
+L10 0-2 fg=#3c3c3c
+L10 3-4 fg=#bbbbbb bold
+L10 5-64 fg=#3c3c3c
+L10 65-77 fg=#777777
+L10 78-80 fg=#3c3c3c
+L11 4-10 fg=#777777
+L11 12-19 fg=#e4e4e4 bold
+L11 39-77 fg=#777777
+L12 0-2 fg=#3c3c3c
+L12 3-4 fg=#bbbbbb bold
+L12 5-64 fg=#3c3c3c
+L12 65-77 fg=#777777
+L12 78-80 fg=#3c3c3c
+L13 4-10 fg=#777777
+L13 12-18 fg=#7aa2f7 bold
+L13 39-77 fg=#777777
+L14 0-2 fg=#3c3c3c
+L14 3-4 fg=#bbbbbb bold
+L14 5-65 fg=#3c3c3c
+L14 66-77 fg=#777777
+L14 78-80 fg=#3c3c3c
+L15 4-9 fg=#777777
+L15 12-19 fg=#e4e4e4 bold
+L15 39-79 fg=#777777
+L16 0-2 fg=#3c3c3c
+L16 3-4 fg=#bbbbbb bold
+L16 5-63 fg=#3c3c3c
+L16 64-77 fg=#777777
+L16 78-80 fg=#3c3c3c
+L17 4-10 fg=#777777
+L17 12-21 fg=#e4e4e4 bold
+L17 39-77 fg=#777777
+L18 4-10 fg=#777777
+L18 12-22 fg=#e4e4e4 bold
+L18 39-79 fg=#777777
+L19 0-2 fg=#3c3c3c
+L19 3-4 fg=#bbbbbb bold
+L19 5-65 fg=#3c3c3c
+L19 66-77 fg=#777777
+L19 78-80 fg=#3c3c3c
+L20 4-9 fg=#777777
+L20 12-20 fg=#e4e4e4 bold
+L20 39-77 fg=#777777
+L21 0-2 fg=#3c3c3c
+L21 3-4 fg=#bbbbbb bold
+L21 5-65 fg=#3c3c3c
+L21 66-77 fg=#777777
+L21 78-80 fg=#3c3c3c
+L22 4-9 fg=#777777
+L22 12-37 fg=#e4e4e4 bold
+L22 39-77 fg=#777777
+L28 2-61 fg=#777777
+L30 2-5 fg=#626262
+L30 6-8 fg=#4a4a4a
+L30 9-10 fg=#3c3c3c
+L30 11-14 fg=#626262
+L30 15-19 fg=#4a4a4a
+L30 20-21 fg=#3c3c3c
+L30 22-27 fg=#626262
+L30 28-35 fg=#4a4a4a
+L30 36-37 fg=#3c3c3c
+L30 38-43 fg=#626262
+L30 44-50 fg=#4a4a4a
+L30 51-52 fg=#3c3c3c
+L30 53-54 fg=#626262
+L30 55-59 fg=#4a4a4a
+L30 60-61 fg=#3c3c3c
+L30 62-63 fg=#626262
+L30 64-70 fg=#4a4a4a
+L30 71-72 fg=#3c3c3c
+L30 73-74 fg=#626262
+L30 75-79 fg=#4a4a4a
+L30 79-80 fg=#3c3c3c

@@ -54,7 +54,7 @@ func (m Model) keyGroups() []keyGroup {
 	} else {
 		move.binds = append(move.binds, keys.DefaultKeyMapListNextPage, keys.DefaultKeyMapListPrevPage)
 	}
-	files := keyGroup{"Files", []key.Binding{m.keyMap.List.Enter, m.keyMap.List.Select}}
+	files := keyGroup{"Files", []key.Binding{m.keyMap.List.Enter, m.keyMap.List.Select, m.keyMap.List.Band, m.keyMap.List.SelectAll}}
 	if m.keyMap.List.Delete != nil {
 		files.binds = append(files.binds, *m.keyMap.List.Delete)
 	}

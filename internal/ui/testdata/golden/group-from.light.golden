@@ -1,0 +1,114 @@
+-- screen --
+ gomi  12 in the trash · 1.7K                          sort: from · view: group
+── ~/Downloads ───────────────────────────────────────────────── 1 file · 12B ──
+▎   Jun 14  archive.bin                ~/Downloads                        12B   
+── ~/docs ────────────────────────────────────────────────────── 1 file · 94B ──
+    Jun 15  notes/                     ~/docs                             94B
+── ~/projects/gomi ─────────────────────────────────────────── 8 files · 1.6K ──
+    Jun 15  main.go                    ~/projects/gomi                    72B
+    Jun 13  long.txt                   ~/projects/gomi                   1.4K
+    Jun 12  README.md                  ~/projects/gomi                    44B
+    Jun 12  config.yaml                ~/projects/gomi                    34B !
+    Jun 10  a-very-long-file-name-fo…  ~/projects/gomi                     2B
+    Jun 9   another-quite-long-file-…  ~/projects/gomi                     2B
+    Jun 8   yet-another-long-file-na…  ~/projects/gomi                     2B
+    Jun 5   todo.txt                   ~/projects/gomi                     9B
+── /tmp ─────────────────────────────────────────────────────── 2 files · 21B ──
+    May 26  report.csv                 /tmp                               17B +
+    May 6   old.log                    /tmp                                4B +
+
+
+
+
+
+
+
+
+
+
+  12 files   ! a file has its name now   + its folder is gone
+
+  ↑/k up • ↓/j down • enter restore • space select • a band • / filter • v view…
+-- styles --
+L1 1-5 fg=#ad58b4 bold
+L1 7-79 fg=#626262
+L2 0-2 fg=#999999
+L2 3-14 fg=#4a4a4a bold
+L2 15-64 fg=#999999
+L2 65-77 fg=#626262
+L2 78-80 fg=#999999
+L3 0-4 fg=#ad58b4 bg=#e8e8e8
+L3 4-12 fg=#626262 bg=#e8e8e8
+L3 12-39 fg=#262626 bg=#e8e8e8 bold
+L3 39-80 fg=#626262 bg=#e8e8e8
+L4 0-2 fg=#999999
+L4 3-9 fg=#4a4a4a bold
+L4 10-64 fg=#999999
+L4 65-77 fg=#626262
+L4 78-80 fg=#999999
+L5 4-10 fg=#626262
+L5 12-18 fg=#1f6fb2 bold
+L5 39-77 fg=#626262
+L6 0-2 fg=#999999
+L6 3-18 fg=#4a4a4a bold
+L6 19-62 fg=#999999
+L6 63-77 fg=#626262
+L6 78-80 fg=#999999
+L7 4-10 fg=#626262
+L7 12-19 fg=#262626 bold
+L7 39-77 fg=#626262
+L8 4-10 fg=#626262
+L8 12-20 fg=#262626 bold
+L8 39-77 fg=#626262
+L9 4-10 fg=#626262
+L9 12-21 fg=#262626 bold
+L9 39-77 fg=#626262
+L10 4-10 fg=#626262
+L10 12-23 fg=#262626 bold
+L10 39-77 fg=#626262
+L10 78-79 fg=#d1365f bold
+L11 4-10 fg=#626262
+L11 12-37 fg=#262626 bold
+L11 39-77 fg=#626262
+L12 4-9 fg=#626262
+L12 12-37 fg=#262626 bold
+L12 39-77 fg=#626262
+L13 4-9 fg=#626262
+L13 12-37 fg=#262626 bold
+L13 39-77 fg=#626262
+L14 4-9 fg=#626262
+L14 12-20 fg=#262626 bold
+L14 39-77 fg=#626262
+L15 0-2 fg=#999999
+L15 3-7 fg=#4a4a4a bold
+L15 8-63 fg=#999999
+L15 64-77 fg=#626262
+L15 78-80 fg=#999999
+L16 4-10 fg=#626262
+L16 12-22 fg=#262626 bold
+L16 39-79 fg=#626262
+L17 4-9 fg=#626262
+L17 12-19 fg=#262626 bold
+L17 39-79 fg=#626262
+L28 2-61 fg=#626262
+L30 2-5 fg=#626262
+L30 6-8 fg=#808080
+L30 9-10 fg=#999999
+L30 11-14 fg=#626262
+L30 15-19 fg=#808080
+L30 20-21 fg=#999999
+L30 22-27 fg=#626262
+L30 28-35 fg=#808080
+L30 36-37 fg=#999999
+L30 38-43 fg=#626262
+L30 44-50 fg=#808080
+L30 51-52 fg=#999999
+L30 53-54 fg=#626262
+L30 55-59 fg=#808080
+L30 60-61 fg=#999999
+L30 62-63 fg=#626262
+L30 64-70 fg=#808080
+L30 71-72 fg=#999999
+L30 73-74 fg=#626262
+L30 75-79 fg=#808080
+L30 79-80 fg=#999999

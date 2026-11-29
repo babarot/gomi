@@ -1,7 +1,7 @@
 // What a key does in the TUI (update.go). update changes the state and
 // returns what has to happen outside it, as a tea.Cmd would: restore files,
 // or quit with a message; nothing when the TUI goes on.
-import { VIEWS, SORTS, rows, keyOf, fixCursor, find, currentRow, currentFile, setView, move, moveFile, foldOf, select, complete } from './list.js';
+import { VIEWS, SORTS, rows, keyOf, fixCursor, find, currentRow, currentFile, setView, move, moveFile, foldOf, select, complete, selectBand, selectAll } from './list.js';
 import { env } from './env.js';
 import { layout } from './layout.js';
 
@@ -19,7 +19,7 @@ export function update(m, k, W, H) {
   if (m.detail) return detailKey(m, k);
 
   const rs = rows(m), r = rs[m.cursor], page = layout(m, W, H).rows;
-  const folds = m.view === 'places' || m.view === 'batches';
+  const folds = m.view === 'batches';
   switch (k) {
     case 'j': case 'ArrowDown': move(m, 1); break;
     case 'k': case 'ArrowUp': move(m, -1); break;
@@ -36,6 +36,8 @@ export function update(m, k, W, H) {
       } else move(m, -page);
       break;
     case ' ': select(m); break;
+    case 'a': selectBand(m); break;
+    case 'ctrl+a': selectAll(m); break;
     case 'Enter': { const files = chosen(m, r); return files.length ? { restore: files } : null; }
     case '/': m.filtering = true; break;
     case 'v': setView(m, VIEWS[(VIEWS.indexOf(m.view) + 1) % VIEWS.length]); break;
@@ -58,8 +60,8 @@ function sortKey(m, k) {
   if (k === 'Escape' || k === 's') m.overlay = null;
   else if (['j', 'l', 'ArrowDown', 'ArrowRight'].includes(k)) m.sortSel = (m.sortSel + 1) % SORTS.length;
   else if (['k', 'h', 'ArrowUp', 'ArrowLeft'].includes(k)) m.sortSel = (m.sortSel + SORTS.length - 1) % SORTS.length;
-  else if (/^[1-5]$/.test(k)) { m.sort = +k - 1; m.overlay = null; m.cursor = 0; }
-  else if (k === 'Enter') { m.sort = m.sortSel; m.overlay = null; m.cursor = 0; }
+  else if (/^[1-5]$/.test(k)) { m.sort = +k - 1; m.overlay = null; m.cursor = 0; fixCursor(m, rows(m)); }
+  else if (k === 'Enter') { m.sort = m.sortSel; m.overlay = null; m.cursor = 0; fixCursor(m, rows(m)); }
   return null;
 }
 
