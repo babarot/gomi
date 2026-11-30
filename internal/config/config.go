@@ -232,7 +232,8 @@ type PreviewConfig struct {
 	// SyntaxHighlight enables syntax highlighting in preview
 	SyntaxHighlight bool `yaml:"syntax_highlight"`
 
-	// Colorscheme specifies the syntax highlighting theme
+	// Colorscheme specifies the syntax highlighting theme of the "gomi"
+	// theme; other themes highlight with their own
 	Colorscheme string `yaml:"colorscheme"`
 
 	// DirectoryCommand is the command used to list directory contents
