@@ -229,7 +229,7 @@ core:
       - "/lib64"
 
   restore:
-    confirm: false      # If true, prompts for confirmation before restoring (yes/no)
+    confirm: true       # If true, prompts for confirmation before restoring (yes/no)
     verbose: true       # If true, displays detailed restoration information
 
   permanent_delete:
@@ -255,10 +255,10 @@ ui:
   density: spacious # not used; each file takes one row
   preview:
     syntax_highlight: true
-    directory_command: ls -F -A --color=always # run in the directory; give eza and others that read paths from stdin a "." (eza -T .)
+    directory_command: ls -GF -1 -A --color=always # run in the directory; give eza and others that read paths from stdin a "." (eza -T .)
     position: auto # where the list shows the preview: auto (right when wide enough), right, below or none
     image: auto # how images are drawn: auto (kitty graphics protocol when the terminal answers for it, else half blocks), kitty or halfblocks
-  exit_message: bye!   # Customizable exit message
+  exit_message: ""     # Printed when the TUI exits, e.g. "bye!"
   paginator_type: dots # not used; the list scrolls instead of paging
 
 # Configures which files appear in the restoration list.
@@ -268,7 +268,7 @@ ui:
 # to help manage large trash directories.
 history:
   include:
-    within_days: 100 # Only show files deleted in the last 100 days
+    within_days: 365 # Only show files deleted in the last 365 days
   exclude:
     files:
     - .DS_Store      # Exclude .DS_Store files
@@ -285,8 +285,8 @@ history:
 # restorations, and encountered errors.
 # Includes rotation settings to manage log file sizes and retention.
 logging:
-  enabled: false     # Enable/disable logging
-  level: info        # Available levels: debug, info, warn, error
+  enabled: true      # Enable/disable logging
+  level: debug       # Available levels: debug, info, warn, error
   rotation:
     max_size: 10MB   # Maximum size of each log file
     max_files: 3     # Number of old log files to retain
