@@ -10,6 +10,7 @@ import (
 
 	"github.com/babarot/gomi/internal/config"
 	"github.com/babarot/gomi/internal/trash"
+	"github.com/babarot/gomi/internal/ui/styles"
 )
 
 // Loader reads the files the UI shows, counting into p how far it has got.
@@ -46,7 +47,7 @@ func newFile(f *trash.File, cfg config.UI) File {
 		File:            f,
 		dirListCommand:  cfg.Preview.DirectoryCommand,
 		syntaxHighlight: cfg.Preview.SyntaxHighlight,
-		colorscheme:     cfg.Preview.Colorscheme,
+		colorscheme:     styles.PreviewColorscheme(cfg),
 	}
 }
 

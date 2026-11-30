@@ -450,6 +450,8 @@ var goldenCases = []goldenCase{
 	{name: "theme-nord-list", opts: withTheme("nord"), keys: []string{"space", "space", "up"}},
 	{name: "theme-catppuccin-mocha-detail", opts: withTheme("catppuccin-mocha"), keys: []string{"space", "up", "detail"}},
 	{name: "theme-catppuccin-latte-confirm", opts: withTheme("catppuccin-latte"), keys: []string{"space", "space", "space", "D"}},
+	{name: "theme-tokyonight-storm-list", opts: withTheme("tokyonight-storm"), keys: []string{"space", "space", "up"}},
+	{name: "theme-tokyonight-day-detail", opts: withTheme("tokyonight-day"), keys: []string{"space", "up", "detail"}},
 
 	// prompts outside the TUI
 	{name: "prompt-confirm", model: func(t *testing.T, _ []*trash.File) tea.Model {

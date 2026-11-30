@@ -119,6 +119,9 @@ type scheme struct {
 	OK      string // selected files
 	Prompt  string // filter matches
 	Warn    string // the delete confirmation
+
+	// Syntax is the chroma style the preview is highlighted with
+	Syntax string
 }
 
 // schemes are the themes besides "gomi", by name
@@ -126,18 +129,51 @@ var schemes = map[string]scheme{
 	"catppuccin-mocha": {
 		Base: "#1e1e2e", Surface: "#3b3b52", Border: "#525270", Muted: "#8888a4", Dim: "#706f87",
 		Subtle: "#b0b8d1", Text: "#e0e4f0", Accent: "#96bfff", Dir: "#d4b0ff", OK: "#a6e3a1",
-		Prompt: "#f9e2af", Warn: "#f5a3b5",
+		Prompt: "#f9e2af", Warn: "#f5a3b5", Syntax: "catppuccin-mocha",
 	},
 	"catppuccin-latte": {
 		Base: "#eff1f5", Surface: "#ccd0da", Border: "#bcc0cc", Muted: "#8c8fa1", Dim: "#9ca0b0",
 		Subtle: "#6c6f85", Text: "#4c4f69", Accent: "#1e66f5", Dir: "#8839ef", OK: "#40a02b",
-		Prompt: "#df8e1d", Warn: "#d20f39",
+		Prompt: "#df8e1d", Warn: "#d20f39", Syntax: "catppuccin-latte",
 	},
 	"nord": {
 		Base: "#2e3440", Surface: "#3b4252", Border: "#4c566a", Muted: "#7b88a1", Dim: "#616e88",
 		Subtle: "#d8dee9", Text: "#eceff4", Accent: "#88c0d0", Dir: "#b48ead", OK: "#a3be8c",
-		Prompt: "#ebcb8b", Warn: "#b48ead",
+		Prompt: "#ebcb8b", Warn: "#b48ead", Syntax: "nord",
 	},
+	// Tokyo Night's styles, from folke/tokyonight.nvim: Muted is its dark5,
+	// Dim its dark3, Subtle its fg_dark, Border its terminal_black
+	"tokyonight-night": {
+		Base: "#1a1b26", Surface: "#292e42", Border: "#414868", Muted: "#737aa2", Dim: "#545c7e",
+		Subtle: "#a9b1d6", Text: "#c0caf5", Accent: "#7aa2f7", Dir: "#bb9af7", OK: "#9ece6a",
+		Prompt: "#e0af68", Warn: "#f7768e", Syntax: "tokyonight-night",
+	},
+	"tokyonight-storm": {
+		Base: "#24283b", Surface: "#292e42", Border: "#414868", Muted: "#737aa2", Dim: "#545c7e",
+		Subtle: "#a9b1d6", Text: "#c0caf5", Accent: "#7aa2f7", Dir: "#bb9af7", OK: "#9ece6a",
+		Prompt: "#e0af68", Warn: "#f7768e", Syntax: "tokyonight-storm",
+	},
+	"tokyonight-moon": {
+		Base: "#222436", Surface: "#2f334d", Border: "#444a73", Muted: "#737aa2", Dim: "#545c7e",
+		Subtle: "#828bb8", Text: "#c8d3f5", Accent: "#82aaff", Dir: "#c099ff", OK: "#c3e88d",
+		Prompt: "#ffc777", Warn: "#ff757f", Syntax: "tokyonight-moon",
+	},
+	"tokyonight-day": {
+		Base: "#e1e2e7", Surface: "#c4c8da", Border: "#a1a6c5", Muted: "#68709a", Dim: "#8990b3",
+		Subtle: "#6172b0", Text: "#3760bf", Accent: "#2e7de9", Dir: "#9854f1", OK: "#587539",
+		Prompt: "#8c6c3e", Warn: "#f52a65", Syntax: "tokyonight-day",
+	},
+}
+
+// PreviewColorscheme returns the chroma style the preview is highlighted
+// with: ui.preview.colorscheme for the "gomi" theme, else the style of the
+// theme. Like ui.style, ui.preview.colorscheme is written to a config file
+// when it is created, so it would otherwise hide any theme chosen later.
+func PreviewColorscheme(cfg config.UI) string {
+	if s, ok := schemes[cfg.Theme]; ok {
+		return s.Syntax
+	}
+	return cfg.Preview.Colorscheme
 }
 
 func (s scheme) palette() Palette {

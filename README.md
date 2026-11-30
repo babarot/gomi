@@ -249,11 +249,11 @@ ui:
   # recent and places, the views before group, are still read: both as group,
   # places by where the files were deleted from
   scope: auto # what the list starts with: here (files deleted in this directory), all, or auto (here when there are any)
-  theme: gomi # or catppuccin-mocha, catppuccin-latte, nord
+  theme: gomi # or catppuccin-mocha, catppuccin-latte, nord, tokyonight-night, tokyonight-storm, tokyonight-moon, tokyonight-day
   density: spacious # not used; each file takes one row
   preview:
     syntax_highlight: true
-    colorscheme: nord  # Available themes: https://xyproto.github.io/splash/docs/index.html
+    colorscheme: nord  # for the gomi theme; other themes use their own. Available themes: https://xyproto.github.io/splash/docs/index.html
     directory_command: ls -F -A --color=always # run in the directory; give eza and others that read paths from stdin a "." (eza -T .)
     position: auto # where the list shows the preview: auto (right when wide enough), right, below or none
     image: auto # how images are drawn: auto (kitty graphics protocol when the terminal answers for it, else half blocks), kitty or halfblocks

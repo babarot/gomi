@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	chromastyles "github.com/alecthomas/chroma/v2/styles"
+
 	"github.com/babarot/gomi/internal/config"
 )
 
@@ -39,5 +41,25 @@ func TestNewPalette_Style(t *testing.T) {
 	// and no other theme
 	if got := NewPalette(config.UI{Theme: "nord", Style: style}).Cursor; got == same("#123456") {
 		t.Error("nord: Cursor is the ui.style color")
+	}
+}
+
+// TestPreviewColorscheme checks that ui.preview.colorscheme highlights the
+// preview of the gomi theme only, and that every other theme names a
+// style chroma has.
+func TestPreviewColorscheme(t *testing.T) {
+	preview := config.PreviewConfig{Colorscheme: "monokai"}
+	for _, name := range []string{"", "gomi"} {
+		if got := PreviewColorscheme(config.UI{Theme: name, Preview: preview}); got != "monokai" {
+			t.Errorf("theme %q: colorscheme = %q, want monokai", name, got)
+		}
+	}
+	for name, s := range schemes {
+		if got := PreviewColorscheme(config.UI{Theme: name, Preview: preview}); got != s.Syntax {
+			t.Errorf("theme %q: colorscheme = %q, want %q", name, got, s.Syntax)
+		}
+		if _, ok := chromastyles.Registry[s.Syntax]; !ok {
+			t.Errorf("theme %q: chroma has no style %q", name, s.Syntax)
+		}
 	}
 }
