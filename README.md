@@ -22,7 +22,7 @@ In a typical CLI, there’s no "trash" folder like in graphical file managers. T
 - 🎨 Syntax highlighting for previewing trashed files
 - 🔍 Powerful search and filtering capabilities
 - 💽 Multi-Volume Support - Handle file deletions across multiple mount points effortlessly
-- ⚙️  Rich Configuration - Customize everything from file filters and color schemes to preview options, views and themes
+- ⚙️  Rich Configuration - Customize everything from file filters to preview options, views and themes
 
 <!--
 - Functions like the `rm` command but moves files to the trash instead of permanently deleting them.
@@ -250,41 +250,14 @@ ui:
   # places by where the files were deleted from
   scope: auto # what the list starts with: here (files deleted in this directory), all, or auto (here when there are any)
   theme: gomi # or catppuccin-mocha, catppuccin-latte, nord, tokyonight-night, tokyonight-storm, tokyonight-moon, tokyonight-day
+  # ui.style and ui.preview.colorscheme, which older configs have, still set
+  # colors of the gomi theme; other themes ignore them
   density: spacious # not used; each file takes one row
   preview:
     syntax_highlight: true
-    colorscheme: nord  # for the gomi theme; other themes use their own. Available themes: https://xyproto.github.io/splash/docs/index.html
     directory_command: ls -F -A --color=always # run in the directory; give eza and others that read paths from stdin a "." (eza -T .)
     position: auto # where the list shows the preview: auto (right when wide enough), right, below or none
     image: auto # how images are drawn: auto (kitty graphics protocol when the terminal answers for it, else half blocks), kitty or halfblocks
-  style: # adjusts the gomi theme; other themes ignore it
-    list_view:
-      cursor: "#AD58B4"         # purple - color of the cursor border and text
-      selected: "#5FB458"       # green - color of selected files
-      filter_match: "#F39C12"   # orange - color of matched text when searching
-      filter_prompt: "#7AA2F7"  # blue - color of the "/" and "❯" prompts
-      indent_on_select: false   # not used
-    detail_view:
-      border: "#FFFFFF"         # the frame of the preview
-      info_pane:                # not used
-        deleted_from:
-          fg: "#EEEEEE"
-          bg: "#1C1C1C"
-        deleted_at:
-          fg: "#EEEEEE"
-          bg: "#1C1C1C"
-      preview_pane:
-        border: "#3C3C3C"       # the line between the file's details and its content
-        size:                   # not used
-          fg: "#EEEEDD"
-          bg: "#3C3C3C"
-        scroll:                 # not used
-          fg: "#EEEEDD"
-          bg: "#3C3C3C"
-    deletion_dialog: ""  # the delete confirmation and the ! mark; empty is a red that
-                         # suits the terminal's background (#F7768E on dark, #D1365F on
-                         # light). A config file written by an older gomi has "#FF007F"
-                         # here; remove the value to get the new default
   exit_message: bye!   # Customizable exit message
   paginator_type: dots # not used; the list scrolls instead of paging
 

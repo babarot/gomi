@@ -364,6 +364,23 @@ func TestLoad_CreatesDefaultConfig(t *testing.T) {
 	if again.Core.Trash.GomiDir != cfg.Core.Trash.GomiDir || !again.Core.Restore.Confirm {
 		t.Errorf("reloaded config differs: %+v", again.Core)
 	}
+	// and draws the UI the same: what is left out of the file is left out
+	// of the config created with it too
+	if !reflect.DeepEqual(again.UI, cfg.UI) {
+		t.Errorf("reloaded UI differs:\n got  %+v\n want %+v", again.UI, cfg.UI)
+	}
+
+	// The colors are chosen with ui.theme alone; ui.style and
+	// ui.preview.colorscheme are read but not written
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"style:", "colorscheme:"} {
+		if strings.Contains(string(data), key) {
+			t.Errorf("default config has %s\n%s", key, data)
+		}
+	}
 }
 
 func TestLoad_ExistingFileIsKept(t *testing.T) {
