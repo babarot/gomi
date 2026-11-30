@@ -1,5 +1,16 @@
 # Changelog
 
+## [v1.13.0](https://github.com/babarot/gomi/compare/v1.12.0...v1.13.0) - 2026-11-29
+### New Features
+- Narrow the list by size, age, name and where a file came from by @babarot in https://github.com/babarot/gomi/pull/212
+- Group the list by the order, in place of recent and places by @babarot in https://github.com/babarot/gomi/pull/215
+### Improvements
+- Ask about a permanent delete on the status line by @babarot in https://github.com/babarot/gomi/pull/209
+- Select with space and leave tab free by @babarot in https://github.com/babarot/gomi/pull/211
+- Sort every view, choosing the order on the status line by @babarot in https://github.com/babarot/gomi/pull/213
+- Link the blog post in English from the site by @babarot in https://github.com/babarot/gomi/pull/214
+- Keep the list responsive with a large trash by @babarot in https://github.com/babarot/gomi/pull/216
+
 ## [v1.12.0](https://github.com/babarot/gomi/compare/v1.11.0...v1.12.0) - 2026-11-29
 ### New Features
 - Support the mouse in the TUI by @babarot in https://github.com/babarot/gomi/pull/201
