@@ -20,7 +20,8 @@ func validateStrategy(fl validator.FieldLevel) bool {
 }
 
 // ThemeNames are the themes ui.theme may name
-var ThemeNames = []string{"gomi", "catppuccin-mocha", "catppuccin-latte", "nord"}
+var ThemeNames = []string{"gomi", "catppuccin-mocha", "catppuccin-latte", "nord",
+	"tokyonight-night", "tokyonight-storm", "tokyonight-moon", "tokyonight-day"}
 
 // validateTheme validates the theme name
 func validateTheme(fl validator.FieldLevel) bool {

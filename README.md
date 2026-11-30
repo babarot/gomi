@@ -249,7 +249,7 @@ ui:
   # recent and places, the views before group, are still read: both as group,
   # places by where the files were deleted from
   scope: auto # what the list starts with: here (files deleted in this directory), all, or auto (here when there are any)
-  theme: gomi # or catppuccin-mocha, catppuccin-latte, nord
+  theme: gomi # or catppuccin-mocha, catppuccin-latte, nord, tokyonight-night, tokyonight-storm, tokyonight-moon, tokyonight-day
   density: spacious # not used; each file takes one row
   preview:
     syntax_highlight: true

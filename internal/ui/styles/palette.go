@@ -138,6 +138,28 @@ var schemes = map[string]scheme{
 		Subtle: "#d8dee9", Text: "#eceff4", Accent: "#88c0d0", Dir: "#b48ead", OK: "#a3be8c",
 		Prompt: "#ebcb8b", Warn: "#b48ead",
 	},
+	// Tokyo Night's styles, from folke/tokyonight.nvim: Muted is its dark5,
+	// Dim its dark3, Subtle its fg_dark, Border its terminal_black
+	"tokyonight-night": {
+		Base: "#1a1b26", Surface: "#292e42", Border: "#414868", Muted: "#737aa2", Dim: "#545c7e",
+		Subtle: "#a9b1d6", Text: "#c0caf5", Accent: "#7aa2f7", Dir: "#bb9af7", OK: "#9ece6a",
+		Prompt: "#e0af68", Warn: "#f7768e",
+	},
+	"tokyonight-storm": {
+		Base: "#24283b", Surface: "#292e42", Border: "#414868", Muted: "#737aa2", Dim: "#545c7e",
+		Subtle: "#a9b1d6", Text: "#c0caf5", Accent: "#7aa2f7", Dir: "#bb9af7", OK: "#9ece6a",
+		Prompt: "#e0af68", Warn: "#f7768e",
+	},
+	"tokyonight-moon": {
+		Base: "#222436", Surface: "#2f334d", Border: "#444a73", Muted: "#737aa2", Dim: "#545c7e",
+		Subtle: "#828bb8", Text: "#c8d3f5", Accent: "#82aaff", Dir: "#c099ff", OK: "#c3e88d",
+		Prompt: "#ffc777", Warn: "#ff757f",
+	},
+	"tokyonight-day": {
+		Base: "#e1e2e7", Surface: "#c4c8da", Border: "#a1a6c5", Muted: "#68709a", Dim: "#8990b3",
+		Subtle: "#6172b0", Text: "#3760bf", Accent: "#2e7de9", Dir: "#9854f1", OK: "#587539",
+		Prompt: "#8c6c3e", Warn: "#f52a65",
+	},
 }
 
 func (s scheme) palette() Palette {
