@@ -503,6 +503,12 @@ func TestGolden(t *testing.T) {
 		return originBack
 	}
 	files := makeFixtures(t)
+	// chroma compiles a lexer the first time it is used. Done in a case,
+	// that can take longer than runCmd waits on a slow runner, and the
+	// case is drawn with the preview still loading.
+	for _, f := range files {
+		_, _ = File{File: f, colorscheme: "nord"}.colorize("")
+	}
 
 	defer func(f func() time.Time) { now = f }(now)
 	now = func() time.Time { return goldenNow }
