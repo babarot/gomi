@@ -1,6 +1,8 @@
 package styles
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -54,6 +56,11 @@ func TestPreviewColorscheme(t *testing.T) {
 			t.Errorf("theme %q: colorscheme = %q, want monokai", name, got)
 		}
 	}
+	// gomi's preview is nord when ui.preview.colorscheme is not set, as
+	// in a config file written by this gomi
+	if got := PreviewColorscheme(config.UI{}); got != "nord" {
+		t.Errorf("no colorscheme: %q, want nord", got)
+	}
 	for name, s := range schemes {
 		if got := PreviewColorscheme(config.UI{Theme: name, Preview: preview}); got != s.Syntax {
 			t.Errorf("theme %q: colorscheme = %q, want %q", name, got, s.Syntax)
@@ -61,5 +68,38 @@ func TestPreviewColorscheme(t *testing.T) {
 		if _, ok := chromastyles.Registry[s.Syntax]; !ok {
 			t.Errorf("theme %q: chroma has no style %q", name, s.Syntax)
 		}
+	}
+}
+
+// TestNewPalette_OldConfig checks that the colors of a config file written
+// by an older gomi, which has ui.style and ui.preview.colorscheme, are
+// still drawn with the gomi theme.
+func TestNewPalette_OldConfig(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	path := filepath.Join(home, "config.yaml")
+	content := `ui:
+  theme: gomi
+  preview:
+    colorscheme: monokai
+  style:
+    list_view:
+      cursor: "#123456"
+    deletion_dialog: "#FF007F"
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := NewPalette(cfg.UI)
+	if p.Cursor != same("#123456") || p.Dialog != same("#FF007F") {
+		t.Errorf("Cursor, Dialog = %v, %v, want the ui.style colors", p.Cursor, p.Dialog)
+	}
+	if got := PreviewColorscheme(cfg.UI); got != "monokai" {
+		t.Errorf("colorscheme = %q, want monokai", got)
 	}
 }

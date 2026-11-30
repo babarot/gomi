@@ -171,9 +171,11 @@ type UI struct {
 	// Theme names the colors the UI is drawn with; empty is "gomi"
 	Theme string `yaml:"theme" validate:"validTheme|allowEmpty"`
 
-	// Style contains UI styling configuration. It adjusts the "gomi"
-	// theme; other themes ignore it
-	Style StyleConfig `yaml:"style"`
+	// Style sets a few colors of the "gomi" theme; other themes ignore it.
+	// It is deprecated in favor of Theme: it is read so that configs that
+	// have it keep their colors, but it is no longer documented or written
+	// to a new config file
+	Style StyleConfig `yaml:"style,omitempty"`
 
 	// ExitMessage is displayed when the application exits
 	ExitMessage string `yaml:"exit_message"`
@@ -232,9 +234,11 @@ type PreviewConfig struct {
 	// SyntaxHighlight enables syntax highlighting in preview
 	SyntaxHighlight bool `yaml:"syntax_highlight"`
 
-	// Colorscheme specifies the syntax highlighting theme of the "gomi"
-	// theme; other themes highlight with their own
-	Colorscheme string `yaml:"colorscheme"`
+	// Colorscheme is the chroma style the preview of the "gomi" theme is
+	// highlighted with; empty is "nord", and other themes highlight with
+	// their own. Deprecated like Style: it is read, but no longer
+	// documented or written to a new config file
+	Colorscheme string `yaml:"colorscheme,omitempty"`
 
 	// DirectoryCommand is the command used to list directory contents
 	DirectoryCommand string `yaml:"directory_command"`

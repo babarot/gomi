@@ -57,45 +57,11 @@ func NewDefaultConfig() *Config {
 			Density: "spacious",
 			Preview: PreviewConfig{
 				SyntaxHighlight:  true,
-				Colorscheme:      "nord",
 				DirectoryCommand: "ls -GF -1 -A --color=always",
 				Position:         "auto",
 				Image:            "auto",
 			},
 			Paginator: "dots",
-			Style: StyleConfig{
-				ListView: ListViewConfig{
-					IndentOnSelect: true,
-					Cursor:         "#AD58B4",
-					Selected:       "#5FB458",
-					FilterMatch:    "#F39C12",
-					FilterPrompt:   "#7AA2F7",
-				},
-				DetailView: DetailViewConfig{
-					Border: "#EEEEDD",
-					InfoPane: InfoPaneConfig{
-						DeletedFrom: ColorConfig{
-							Foreground: "#EEEEEE",
-							Background: "#1C1C1C",
-						},
-						DeletedAt: ColorConfig{
-							Foreground: "#EEEEEE",
-							Background: "#1C1C1C",
-						},
-					},
-					PreviewPane: PreviewPaneConfig{
-						Border: "#3C3C3C",
-						Size: ColorConfig{
-							Foreground: "#EEEEDD",
-							Background: "#3C3C3C",
-						},
-						Scroll: ColorConfig{
-							Foreground: "#EEEEDD",
-							Background: "#3C3C3C",
-						},
-					},
-				},
-			},
 		},
 		History: History{
 			Include: IncludeConfig{

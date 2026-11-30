@@ -57,9 +57,9 @@ type Palette struct {
 
 // NewPalette returns the palette of the config's ui.theme. The "gomi"
 // theme, also used when no theme is set, takes the colors set in ui.style
-// over its own; other themes ignore ui.style. A config file is written with
-// every ui.style color when it is created, so those colors would otherwise
-// hide any theme chosen later.
+// over its own; other themes ignore ui.style. A config file written by an
+// older gomi has every ui.style color, so those colors would otherwise hide
+// any theme chosen later.
 func NewPalette(cfg config.UI) Palette {
 	if s, ok := schemes[cfg.Theme]; ok {
 		return s.palette()
@@ -166,12 +166,16 @@ var schemes = map[string]scheme{
 }
 
 // PreviewColorscheme returns the chroma style the preview is highlighted
-// with: ui.preview.colorscheme for the "gomi" theme, else the style of the
-// theme. Like ui.style, ui.preview.colorscheme is written to a config file
-// when it is created, so it would otherwise hide any theme chosen later.
+// with: the style of the theme, or for the "gomi" theme
+// ui.preview.colorscheme, nord when it is not set. Like ui.style, a config
+// file written by an older gomi has ui.preview.colorscheme, so it would
+// otherwise hide any theme chosen later.
 func PreviewColorscheme(cfg config.UI) string {
 	if s, ok := schemes[cfg.Theme]; ok {
 		return s.Syntax
+	}
+	if cfg.Preview.Colorscheme == "" {
+		return "nord"
 	}
 	return cfg.Preview.Colorscheme
 }

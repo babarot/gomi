@@ -140,9 +140,7 @@ psycopg[binary]==3.2.1`,
     verbose: true
 ui:
   view: recent
-  theme: gomi
-  preview:
-    colorscheme: nord`,
+  theme: gomi`,
   header: `import { Logo } from "./Logo";
 
 export function Header({ title }: { title: string }) {
