@@ -186,9 +186,17 @@ func TestEnsureConfig_ExistingFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Returns empty config when file exists (to be loaded later)
-	if cfg.Core.Trash.Strategy != "" {
-		t.Errorf("expected empty config, got strategy=%q", cfg.Core.Trash.Strategy)
+	// Returns the defaults for the file to be read onto, and leaves the
+	// file as it is
+	if !reflect.DeepEqual(cfg, NewDefaultConfig()) {
+		t.Errorf("expected the defaults, got %+v", cfg)
+	}
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "core:\n  trash:\n    strategy: auto\n" {
+		t.Errorf("config file was rewritten: %q", data)
 	}
 }
 
@@ -397,6 +405,58 @@ func TestLoad_ExistingFileIsKept(t *testing.T) {
 	}
 	if string(data) != content {
 		t.Errorf("config file was rewritten: %q", data)
+	}
+}
+
+// TestLoad_LeftOutKeys checks that a key left out of the config file
+// keeps its default, and that a key in it replaces the default, lists
+// included, even with false or an empty list.
+func TestLoad_LeftOutKeys(t *testing.T) {
+	setHome(t)
+	def := NewDefaultConfig()
+
+	cfg, err := Load(writeConfig(t, "ui:\n  theme: nord\n"))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if !reflect.DeepEqual(cfg.Core.Trash.ForbiddenPaths, def.Core.Trash.ForbiddenPaths) {
+		t.Errorf("ForbiddenPaths = %+v, want the defaults", cfg.Core.Trash.ForbiddenPaths)
+	}
+	if !cfg.Core.Restore.Confirm || !cfg.Core.Trash.HomeFallback || !cfg.UI.Preview.SyntaxHighlight {
+		t.Errorf("confirm, home_fallback, syntax_highlight = %v, %v, %v, want true",
+			cfg.Core.Restore.Confirm, cfg.Core.Trash.HomeFallback, cfg.UI.Preview.SyntaxHighlight)
+	}
+	if cfg.History.Include.Period != 365 || cfg.History.Exclude.Size.Max != "10GB" {
+		t.Errorf("within_days, size.max = %d, %q, want 365, 10GB", cfg.History.Include.Period, cfg.History.Exclude.Size.Max)
+	}
+	if cfg.UI.Theme != "nord" {
+		t.Errorf("Theme = %q, want nord", cfg.UI.Theme)
+	}
+
+	cfg, err = Load(writeConfig(t, `core:
+  trash:
+    forbidden_paths:
+      - /important
+  restore:
+    confirm: false
+history:
+  exclude:
+    files: []
+`))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if want := []ForbiddenPath{{Path: "/important", Recursive: true}}; !reflect.DeepEqual(cfg.Core.Trash.ForbiddenPaths, want) {
+		t.Errorf("ForbiddenPaths = %+v, want %+v", cfg.Core.Trash.ForbiddenPaths, want)
+	}
+	if cfg.Core.Restore.Confirm {
+		t.Error("Restore.Confirm should be false")
+	}
+	if !cfg.Core.Restore.Verbose {
+		t.Error("Restore.Verbose should keep its default, true")
+	}
+	if len(cfg.History.Exclude.Files) != 0 {
+		t.Errorf("Exclude.Files = %v, want none", cfg.History.Exclude.Files)
 	}
 }
 
