@@ -357,11 +357,13 @@ func (c *Config) load(path string) error {
 	return nil
 }
 
-// ensureConfig ensures the config file exists, creating it with defaults if missing
+// ensureConfig ensures the config file exists, creating it with defaults
+// if missing, and returns the defaults for the file to be read onto, so
+// that a key left out of the file keeps its default
 func ensureConfig(path string) (*Config, error) {
 	// Check if file exists
 	if _, err := os.Stat(path); err == nil {
-		return &Config{}, nil
+		return NewDefaultConfig(), nil
 	}
 
 	// Create config directory if needed

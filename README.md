@@ -181,7 +181,7 @@ Find it [on AUR](https://aur.archlinux.org/packages/gomi/).
 In `gomi`, you can customize its behavior and appearance using a YAML configuration file. When you run `gomi` for the first time, a default config (like the one below) will be automatically generated at `~/.config/gomi/config.yaml`.
 -->
 
-You can customize `gomi`'s behavior and appearance with a YAML configuration file. The first time you run `gomi`, a default config will be automatically generated at `~/.config/gomi/config.yaml`.
+You can customize `gomi`'s behavior and appearance with a YAML configuration file. The first time you run `gomi`, a default config will be automatically generated at `~/.config/gomi/config.yaml`. A key left out of the file keeps its default, so the file only needs the keys you change.
 
 Here is an example of the default config:
 
