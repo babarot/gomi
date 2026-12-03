@@ -1,5 +1,15 @@
 # Changelog
 
+## [v1.14.0](https://github.com/babarot/gomi/compare/v1.13.0...v1.14.0) - 2026-12-03
+### New Features
+- Add Tokyo Night themes by @babarot in https://github.com/babarot/gomi/pull/218
+### Bug fixes
+- Keep the default of a key left out of the config file by @babarot in https://github.com/babarot/gomi/pull/223
+### Deprecated features
+- Choose the colors with ui.theme alone by @babarot in https://github.com/babarot/gomi/pull/220
+### Improvements
+- Bump chroma to v2 by @babarot in https://github.com/babarot/gomi/pull/217
+
 ## [v1.13.0](https://github.com/babarot/gomi/compare/v1.12.0...v1.13.0) - 2026-11-29
 ### New Features
 - Narrow the list by size, age, name and where a file came from by @babarot in https://github.com/babarot/gomi/pull/212
