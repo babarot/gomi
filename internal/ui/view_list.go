@@ -621,6 +621,9 @@ func (m Model) statusLine() string {
 	if m.sortMenu {
 		return m.sortLine()
 	}
+	if m.statusErr != "" {
+		return ansi.Truncate("  "+m.fg(m.palette.Dialog).Bold(true).Render(m.statusErr), m.width, ellipsis)
+	}
 	if m.status == "" {
 		return ""
 	}

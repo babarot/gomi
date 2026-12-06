@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 	"time"
 
@@ -186,18 +188,80 @@ func TestUpdate_FileListLoadedMsg(t *testing.T) {
 	}
 }
 
-func TestUpdate_FileListLoadedMsg_Error(t *testing.T) {
+// A file that cannot be deleted keeps the UI open: the others are deleted,
+// it stays in the list and in the selection, and the status line tells why
+// until a key is pressed.
+func TestUpdate_DeletePartlyFails(t *testing.T) {
 	m := newTestModel()
+	denied := &fs.PathError{Op: "unlinkat", Path: "/trash/b.txt", Err: syscall.EACCES}
+	rec := &removeRecorder{fail: map[string]error{"b.txt": denied}}
+	m.trash = rec
+	f1 := File{File: &trash.File{Name: "a.txt", TrashPath: "/trash/a.txt"}}
+	f2 := File{File: &trash.File{Name: "b.txt", TrashPath: "/trash/b.txt"}}
+	f3 := File{File: &trash.File{Name: "c.txt", TrashPath: "/trash/c.txt"}}
+	m.files = []File{f1, f2, f3}
+	m.list.setFiles(m.files, now())
+	m.selection.Add(f1)
+	m.selection.Add(f2)
+	m.selection.Add(f3)
+	m.state.SetView(ListView)
 
-	msg := FileListLoadedMsg{err: errors.New("load failed")}
-	updated, cmd := m.Update(msg)
-	model := asModel(t, updated)
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 'D', Text: "D"})
+	m = asModel(t, updated)
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	m = asModel(t, updated)
+	updated, quit := m.Update(cmd())
+	m = asModel(t, updated)
 
-	if model.err == nil {
-		t.Error("err should be set")
+	if m.state.current == Quitting {
+		t.Fatal("the UI should stay open")
 	}
-	if cmd == nil {
-		t.Error("should return tea.Quit cmd")
+	if quit != nil {
+		if _, ok := quit().(tea.QuitMsg); ok {
+			t.Fatal("the UI should not quit")
+		}
+	}
+	if len(rec.removed) != 2 || rec.removed[0] != "a.txt" || rec.removed[1] != "c.txt" {
+		t.Errorf("removed = %v, want [a.txt c.txt]", rec.removed)
+	}
+	if len(m.list.files) != 1 || m.list.files[0] != f2 {
+		t.Errorf("list = %v, want [b.txt]", m.list.files)
+	}
+	if len(m.selection.items) != 1 || m.selection.items[0] != f2 {
+		t.Errorf("selection = %v, want [b.txt]", m.selection.items)
+	}
+	want := "could not delete 1 of 3 files: b.txt (permission denied)"
+	if m.statusErr != want {
+		t.Errorf("status = %q, want %q", m.statusErr, want)
+	}
+
+	// the next delete lists the rest from what is left
+	if len(m.files) != 1 || m.files[0] != f2 {
+		t.Errorf("files = %v, want [b.txt]", m.files)
+	}
+
+	updated, _ = m.Update(tea.KeyPressMsg{Code: 'j', Text: "j"})
+	if got := asModel(t, updated).statusErr; got != "" {
+		t.Errorf("status after a key = %q, want none", got)
+	}
+}
+
+func TestDeleteFailedText(t *testing.T) {
+	denied := &fs.PathError{Op: "unlinkat", Path: "/trash/build", Err: syscall.EACCES}
+	dir := File{File: &trash.File{Name: "build", IsDir: true}}
+	other := File{File: &trash.File{Name: "x"}}
+	tests := []struct {
+		deleted int
+		failed  []deleteFailure
+		want    string
+	}{
+		{0, []deleteFailure{{dir, denied}}, "could not delete 1 of 1 file: build/ (permission denied)"},
+		{1, []deleteFailure{{dir, denied}, {other, errors.New("busy")}}, "could not delete 2 of 3 files: build/ (permission denied) and 1 more"},
+	}
+	for _, tt := range tests {
+		if got := deleteFailedText(tt.deleted, tt.failed); got != tt.want {
+			t.Errorf("got %q, want %q", got, tt.want)
+		}
 	}
 }
 
@@ -557,13 +621,18 @@ func TestLoadDetail_HalfBlocksOfAnotherSize(t *testing.T) {
 	}
 }
 
-// removeRecorder is a trash that records which files are removed.
+// removeRecorder is a trash that records which files are removed; a file
+// named in fail is not removed and fails with its error.
 type removeRecorder struct {
 	trash.Trash
 	removed []string
+	fail    map[string]error
 }
 
 func (r *removeRecorder) Remove(file *trash.File) error {
+	if err := r.fail[file.Name]; err != nil {
+		return err
+	}
 	r.removed = append(r.removed, file.Name)
 	return nil
 }
@@ -620,7 +689,8 @@ func TestUpdate_ConfirmView_DeletesConfirmedFiles(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("should return the delete cmd")
 	}
-	cmd()
+	updated, _ = model.Update(cmd())
+	model = asModel(t, updated)
 	if len(rec.removed) != 1 || rec.removed[0] != "confirmed.txt" {
 		t.Errorf("removed = %v, want [confirmed.txt]", rec.removed)
 	}
@@ -650,7 +720,8 @@ func TestUpdate_ConfirmView_DeletesManyWithY(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("should return the delete cmd")
 	}
-	cmd()
+	updated, _ = model.Update(cmd())
+	model = asModel(t, updated)
 	if len(rec.removed) != 2 || rec.removed[0] != "a.txt" || rec.removed[1] != "b.txt" {
 		t.Errorf("removed = %v, want [a.txt b.txt]", rec.removed)
 	}

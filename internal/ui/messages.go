@@ -14,9 +14,16 @@ func newShowDetailMsg(file File) ShowDetailMsg {
 // after files are deleted
 type FileListLoadedMsg struct {
 	files []File
-	// deleted is how many files were deleted before the list was reloaded
-	deleted int
-	err     error
+	// deleted are the files deleted before the list was reloaded
+	deleted []File
+	// failed are the files that could not be deleted, and why
+	failed []deleteFailure
+}
+
+// deleteFailure is a file that could not be deleted, and why
+type deleteFailure struct {
+	file File
+	err  error
 }
 
 // errorMsg represents any error that occurred during UI operations

@@ -3,7 +3,7 @@ package ui
 import (
 	"errors"
 	"log/slog"
-	"os"
+	"slices"
 	"sort"
 
 	tea "charm.land/bubbletea/v2"
@@ -29,23 +29,26 @@ func loadFileListCmd(files []File) tea.Cmd {
 	}
 }
 
-// deletePermanentlyCmd creates a command to permanently delete files
+// deletePermanentlyCmd permanently deletes files. A file that cannot be
+// deleted does not stop the rest; the list is what is left of the files
+// the UI shows, the ones that could not be deleted among them.
 func deletePermanentlyCmd(m *Model, files ...File) tea.Cmd {
+	shown := m.files
 	return func() tea.Msg {
+		var deleted []File
+		var failed []deleteFailure
 		for _, file := range files {
 			slog.Debug("permanently delete", "file", file.TrashPath)
 			if err := m.trash.Remove(file.File); err != nil {
-				return FileListLoadedMsg{err: err}
+				slog.Error("failed to delete permanently", "file", file.TrashPath, "error", err)
+				failed = append(failed, deleteFailure{file: file, err: err})
+				continue
 			}
+			deleted = append(deleted, file)
 		}
-
-		// Refresh file list after deletion
-		origin := m.files
-		origin = lo.Reject(origin, func(f File, index int) bool {
-			_, err := os.Stat(f.TrashPath)
-			return os.IsNotExist(err)
+		rest := lo.Reject(shown, func(f File, _ int) bool {
+			return slices.Contains(deleted, f)
 		})
-
-		return FileListLoadedMsg{files: origin, deleted: len(files)}
+		return FileListLoadedMsg{files: rest, deleted: deleted, failed: failed}
 	}
 }
