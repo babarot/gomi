@@ -23,8 +23,10 @@ type RestoreResult struct {
 	File *trash.File
 	// Dst is where the file went back, or was to go back
 	Dst string
-	// Replaced is set when what was at Dst went to the trash first
-	Replaced bool
+	// Trashed is what was put in the trash to restore the file over it.
+	// It is kept when the file is tried again, renamed or skipped after,
+	// since what was put in the trash stays there.
+	Trashed string
 	// Skipped is set when the file was left in the trash on purpose
 	Skipped bool
 	// Err is why the file was not restored
@@ -35,6 +37,10 @@ type RestoreResult struct {
 
 // Restored reports whether the file is back
 func (r RestoreResult) Restored() bool { return !r.Skipped && r.Err == nil }
+
+// Replaced reports whether the file is back where what was there went to
+// the trash
+func (r RestoreResult) Replaced() bool { return r.Trashed != "" && r.Restored() && r.Dst == r.Trashed }
 
 // ErrRestoreStopped is the Err of a file not restored since ctrl+c stopped
 // the restore before it
@@ -147,10 +153,12 @@ func (m *Model) startRestore(files []File) tea.Cmd {
 		m.origins[f.TrashPath] = o
 		it := restoreItem{file: f, kind: restoreBack}
 		switch {
+		case claimed[f.OriginalPath]:
+			// only the newest may replace what is there: the others would
+			// replace the file the same restore puts back
+			it.conflict = conflictRound
 		case o == originTaken:
 			it.conflict = conflictThere
-		case claimed[f.OriginalPath]:
-			it.conflict = conflictRound
 		case o == originGone:
 			it.kind = restoreMkdir
 		}
@@ -286,7 +294,13 @@ func (r *restoreRound) anyDone() bool {
 // kept for it before
 func (m *Model) record(res RestoreResult) {
 	m.report = slices.DeleteFunc(m.report, func(r RestoreResult) bool {
-		return r.File.TrashPath == res.File.TrashPath
+		if r.File.TrashPath != res.File.TrashPath {
+			return false
+		}
+		if res.Trashed == "" {
+			res.Trashed = r.Trashed
+		}
+		return true
 	})
 	m.report = append(m.report, res)
 }
@@ -322,7 +336,7 @@ func restoreCmd(t trash.Trash, index int, it restoreItem) tea.Cmd {
 				res.Err = fmt.Errorf("could not put %s in the trash: %w", res.Dst, err)
 				return restoredMsg{index: index, result: res}
 			}
-			res.Replaced = true
+			res.Trashed = res.Dst
 		}
 		err := t.Restore(it.file.File, res.Dst)
 		switch {
@@ -351,12 +365,16 @@ func (m *Model) restored(msg restoredMsg) tea.Cmd {
 	switch {
 	case res.Restored():
 		m.selection.Remove(it.file)
-	case res.Replaced:
+	case res.Trashed != "":
 		// what was there is in the trash, so the place is free now
 		it.kind, it.conflict = restoreBack, conflictNone
 	case errors.Is(res.Err, trash.ErrFileExists):
-		// something came to its place since it was looked at
+		// something came to its place since it was looked at: a file of
+		// this restore, which is never replaced, or another
 		it.conflict = conflictThere
+		if slices.ContainsFunc(r.items, func(o restoreItem) bool { return o.done() && o.result.Dst == res.Dst }) {
+			it.conflict = conflictRound
+		}
 		it.kind = restoreRename
 		it.name = r.suggest(msg.index)
 	}

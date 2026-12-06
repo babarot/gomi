@@ -454,7 +454,8 @@ func TestRestore_Report(t *testing.T) {
 	file := func(name string) *trash.File { return &trash.File{Name: name} }
 	results := []ui.RestoreResult{
 		{File: file("a.txt"), Dst: "/w/a.txt"},
-		{File: file("b.txt"), Dst: "/w/b.txt", Replaced: true},
+		{File: file("b.txt"), Dst: "/w/b.txt", Trashed: "/w/b.txt"},
+		{File: file("g.txt"), Dst: "/w/g_1.txt", Trashed: "/w/g.txt"},
 		{File: file("c.txt"), Dst: "/w/c.txt", Skipped: true},
 		{File: file("d.txt"), Dst: "/w/d.txt", Warning: errors.New("history not saved")},
 		{File: file("e.txt"), Dst: "/w/e.txt", Err: errors.New("disk full")},
@@ -489,7 +490,7 @@ func TestRestore_Report(t *testing.T) {
 		if !verbose && strings.Contains(out, "Restored") {
 			t.Errorf("stdout %q tells what was restored without restore.verbose", out)
 		}
-		for _, w := range []string{"history not saved", "Could not restore 'e.txt': disk full", "'f.txt' was not restored (stopped)"} {
+		for _, w := range []string{"history not saved", "Put /w/g.txt in the trash to restore 'g.txt' there", "Could not restore 'e.txt': disk full", "'f.txt' was not restored (stopped)"} {
 			if !strings.Contains(stderr, w) {
 				t.Errorf("verbose %v: stderr %q does not have %q", verbose, stderr, w)
 			}

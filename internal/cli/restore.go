@@ -47,11 +47,16 @@ var errNotRestored = errors.New("some files were not restored")
 
 // report tells what restoring each file did, once the UI is gone: what
 // was replaced always, what was restored and skipped when restore.verbose
-// is set, and on stderr what went wrong
+// is set, and on stderr what went wrong. What was put in the trash to
+// make room for a file is always told, even when the file did not go
+// back there.
 func (c *CLI) report(results []ui.RestoreResult) error {
 	failed := false
 	for _, r := range results {
 		name := r.File.Name
+		if r.Trashed != "" && !r.Replaced() {
+			fmt.Fprintf(os.Stderr, "Put %s in the trash to restore '%s' there, but '%s' did not go back there\n", r.Trashed, name, name)
+		}
 		switch {
 		case r.Skipped:
 			c.printVerbose("Skipped '%s'\n", name)
@@ -63,7 +68,7 @@ func (c *CLI) report(results []ui.RestoreResult) error {
 			}
 			fmt.Fprintf(os.Stderr, "Could not restore '%s': %v\n", name, r.Err)
 		default:
-			if r.Replaced {
+			if r.Replaced() {
 				fmt.Printf("Replaced %s with '%s' (the old one is in the trash)\n", r.Dst, name)
 			} else {
 				c.printVerbose("Restored '%s' to %s\n", name, r.Dst)

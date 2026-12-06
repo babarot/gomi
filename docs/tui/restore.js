@@ -26,8 +26,9 @@ export function start(m, files, confirm) {
   const claimed = new Set();
   for (const it of items) {
     const at = it.f.dir + '/' + it.f.name;
-    if (it.f.origin === 'taken') it.why = 'there';
-    else if (claimed.has(at)) it.why = 'round';
+    // only the newest may replace what is there
+    if (claimed.has(at)) it.why = 'round';
+    else if (it.f.origin === 'taken') it.why = 'there';
     claimed.add(at);
   }
   const r = { items, phase: 'confirm', pane: false, cur: 0, top: 0, input: '', error: '' };

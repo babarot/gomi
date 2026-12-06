@@ -326,7 +326,7 @@ func TestRestore_Replace(t *testing.T) {
 	if got := readFile(t, there); got != "from trash" {
 		t.Errorf("a.txt = %q", got)
 	}
-	if !m.report[0].Replaced {
+	if !m.report[0].Replaced() {
 		t.Error("the report does not say the file was replaced")
 	}
 }
@@ -514,5 +514,54 @@ func TestRestore_PaneEsc(t *testing.T) {
 	}
 	if slices.ContainsFunc(m.report, func(RestoreResult) bool { return true }) {
 		t.Errorf("report = %+v after esc", m.report)
+	}
+}
+
+// With a file in the place of two files of the same path, only the newest
+// may replace it: the older would replace the file just restored
+func TestRestore_SameOriginalPathTaken(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "a.txt"), "old")
+	tr := newRestoreTrash()
+	m := restoreModel(t, tr, dir, "a.txt", "a.txt")
+	m = press(t, m, "space", "space", "enter")
+	if c := m.restore.items[1].conflict; c != conflictRound {
+		t.Fatalf("the older is %v, want a conflict with the newer", c)
+	}
+	m = press(t, m, "up", "o", "down", "o", "enter")
+	if len(tr.put) != 1 {
+		t.Errorf("put %v in the trash, want only what was there", tr.put)
+	}
+	if !quitting(m) {
+		t.Fatal("the UI did not end")
+	}
+}
+
+// What was put in the trash to replace is told even when the file then
+// fails and goes back under another name
+func TestRestore_ReplaceFailsKeepsWhatWasTrashed(t *testing.T) {
+	dir := t.TempDir()
+	there := filepath.Join(dir, "a.txt")
+	writeFile(t, there, "old")
+	tr := newRestoreTrash()
+	tr.fail["a.txt"] = errors.New("permission denied")
+	m := restoreModel(t, tr, dir, "a.txt")
+	m = press(t, m, "enter", "o", "enter")
+	if quitting(m) {
+		t.Fatal("the UI ended though the file was not restored")
+	}
+	if it := m.restore.items[0]; it.kind != restoreBack {
+		t.Errorf("after the replace failed the row is %v, want back", it.kind)
+	}
+	delete(tr.fail, "a.txt")
+	m = press(t, m, "r", "ctrl+u")
+	m = press(t, m, strings.Split("b.txt", "")...)
+	m = press(t, m, "enter", "enter")
+	if !quitting(m) {
+		t.Fatal("the UI did not end")
+	}
+	r := m.report[0]
+	if r.Trashed != there || r.Replaced() {
+		t.Errorf("report = %+v, want %s trashed and the file elsewhere", r, there)
 	}
 }

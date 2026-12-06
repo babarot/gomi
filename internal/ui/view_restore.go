@@ -266,7 +266,7 @@ func (m Model) failedText(it restoreItem) string {
 	default:
 		s = failureReason(err)
 	}
-	if it.result.Replaced {
+	if it.result.Trashed != "" {
 		s += "; the one there is in the trash"
 	}
 	return s
