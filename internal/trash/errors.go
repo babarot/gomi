@@ -21,6 +21,12 @@ var (
 
 	// ErrFileExists is returned when a file already exists at the target location
 	ErrFileExists = errors.New("file already exists")
+
+	// ErrAfterMove is wrapped by an error a storage's Restore returns after
+	// the file is moved to where it goes back to, such as when the storage
+	// cannot save its history: the file is restored, and the error is only
+	// to be told
+	ErrAfterMove = errors.New("restored, but the trash could not be updated")
 )
 
 // StorageError wraps an error with additional context about the storage operation

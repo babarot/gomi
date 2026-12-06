@@ -211,7 +211,7 @@ func (s *Storage) Restore(file *trash.File, dst string) error {
 	s.history.RemoveByPath(file.TrashPath)
 	if err := s.saveHistory(); err != nil {
 		s.mu.Unlock()
-		return trash.NewStorageError("restore", dst, fmt.Errorf("failed to save history: %w", err))
+		return trash.NewStorageError("restore", dst, fmt.Errorf("%w: failed to save history: %w", trash.ErrAfterMove, err))
 	}
 	s.mu.Unlock()
 

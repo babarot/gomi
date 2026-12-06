@@ -45,11 +45,6 @@ func (m Model) view() string {
 		return m.err.Error()
 	}
 
-	// If choices are made, return empty string to exit
-	if len(m.choices) > 0 {
-		return ""
-	}
-
 	// nothing is drawn until the terminal tells where the cursor is
 	if !m.settled {
 		return ""

@@ -17,7 +17,7 @@ const label = k => [padR(k, 9), fg(env.P.Description)];
 
 function restoreText(f) {
   const P = env.P;
-  if (f.origin === 'taken') return [['! a file has its name there now; gomi asks for a new name', fg(P.Dialog)]];
+  if (f.origin === 'taken') return [['! a file has its name there now; enter asks what to do', fg(P.Dialog)]];
   if (f.origin === 'gone') return [['+ its folder is gone; gomi makes it again', fg(P.Description)]];
   return [['back to where it was', fg(P.Selected)]];
 }

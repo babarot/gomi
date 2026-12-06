@@ -653,8 +653,13 @@ func TestStorage_Restore_HistorySaveFails(t *testing.T) {
 	}
 	blockHistory(t, dir)
 
-	if err := s.Restore(files[0], ""); err == nil {
+	err = s.Restore(files[0], "")
+	if err == nil {
 		t.Fatal("Restore() succeeded, want an error from saving the history")
+	}
+	// the file is back, so the error says so
+	if !errors.Is(err, trash.ErrAfterMove) {
+		t.Errorf("Restore() error = %v, want trash.ErrAfterMove", err)
 	}
 	assertContent(t, srcFile, "data")
 }

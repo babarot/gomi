@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"path/filepath"
 
 	"github.com/babarot/gomi/internal/state"
 	"github.com/babarot/gomi/internal/trash"
@@ -19,14 +18,15 @@ func (c *CLI) Restore() error {
 
 	// Show UI for file selection; it reads the trash once it has started
 	opts := ui.RenderOptions{
-		Config:        c.config.UI,
-		DeleteEnabled: c.config.Core.PermanentDelete.Enable,
+		Config:         c.config.UI,
+		DeleteEnabled:  c.config.Core.PermanentDelete.Enable,
+		RestoreConfirm: c.config.Core.Restore.Confirm,
 	}
 	// the sizes the preview was dragged to are kept for the next launch
 	if dir, err := state.DefaultDir(); err == nil {
 		opts.Layout = state.Open(dir)
 	}
-	selected, err := render(c.trash, c.loadFiles, opts)
+	results, err := render(c.trash, c.loadFiles, opts)
 	switch {
 	case errors.Is(err, errTrashEmpty):
 		fmt.Println("The trash is empty. Let's try deleting a file first")
@@ -38,17 +38,49 @@ func (c *CLI) Restore() error {
 		return err
 	}
 
-	// If no files were selected, exit early
-	if len(selected) == 0 {
-		return nil
-	}
+	return c.report(results)
+}
 
-	for _, file := range selected {
-		if err := c.restoreFile(file); err != nil {
-			return fmt.Errorf("failed to restore file '%s': %w", file.Name, err)
+// errNotRestored is returned when a file chosen could not be restored, so
+// that gomi exits with an error once it has told which
+var errNotRestored = errors.New("some files were not restored")
+
+// report tells what restoring each file did, once the UI is gone: what
+// was replaced always, what was restored and skipped when restore.verbose
+// is set, and on stderr what went wrong. What was put in the trash to
+// make room for a file is always told, even when the file did not go
+// back there.
+func (c *CLI) report(results []ui.RestoreResult) error {
+	failed := false
+	for _, r := range results {
+		name := r.File.Name
+		if r.Trashed != "" && !r.Replaced() {
+			fmt.Fprintf(os.Stderr, "Put %s in the trash to restore '%s' there, but '%s' did not go back there\n", r.Trashed, name, name)
+		}
+		switch {
+		case r.Skipped:
+			c.printVerbose("Skipped '%s'\n", name)
+		case r.Err != nil:
+			failed = true
+			if errors.Is(r.Err, ui.ErrRestoreStopped) {
+				fmt.Fprintf(os.Stderr, "'%s' was not restored (stopped)\n", name)
+				break
+			}
+			fmt.Fprintf(os.Stderr, "Could not restore '%s': %v\n", name, r.Err)
+		default:
+			if r.Replaced() {
+				fmt.Printf("Replaced %s with '%s' (the old one is in the trash)\n", r.Dst, name)
+			} else {
+				c.printVerbose("Restored '%s' to %s\n", name, r.Dst)
+			}
+			if r.Warning != nil {
+				fmt.Fprintf(os.Stderr, "Restored '%s' to %s, but: %v\n", name, r.Dst, r.Warning)
+			}
 		}
 	}
-
+	if failed {
+		return errNotRestored
+	}
 	return nil
 }
 
@@ -110,50 +142,6 @@ func (c *CLI) filterFiles(files []*trash.File) []*trash.File {
 	}
 
 	return filtered
-}
-
-// restoreFile handles the restoration of a single file
-func (c *CLI) restoreFile(file *trash.File) error {
-	originalPath := file.OriginalPath
-
-	// Check if anything is at the original location; Lstat, so that a
-	// symlink whose target is gone counts, as the browser's marks count it
-	if _, err := os.Lstat(originalPath); err == nil {
-		// File exists at original location, ask for new name if necessary
-		newName, err := c.prompter.InputFilename(file)
-		if err != nil {
-			if errors.Is(err, ui.ErrInputCanceled) {
-				c.printVerbose("Canceled! No new filename input.\n")
-				return nil
-			}
-			return fmt.Errorf("failed to get new filename: %w", err)
-		}
-		originalPath = filepath.Join(filepath.Dir(originalPath), newName)
-		file.OriginalPath = originalPath
-	}
-
-	// If configured, ask for confirmation
-	if c.config.Core.Restore.Confirm && !c.prompter.Confirm(fmt.Sprintf("OK to restore? %s", filepath.Base(originalPath))) {
-		c.printVerbose("Replied no, canceled!\n")
-		return nil
-	}
-
-	// Check again if destination exists (might have been created while confirming)
-	if _, err := os.Lstat(originalPath); err == nil {
-		msg := fmt.Sprintf("Caution! The same name already exists. Even so okay to restore? %s", filepath.Base(originalPath))
-		if !c.prompter.Confirm(msg) {
-			c.printVerbose("Replied no, canceled!\n")
-			return nil
-		}
-	}
-
-	// Perform the restore
-	if err := c.trash.Restore(file, originalPath); err != nil {
-		return fmt.Errorf("failed to restore '%s': %w", file.Name, err)
-	}
-
-	c.printVerbose("Restored '%s' to %s\n", file.Name, originalPath)
-	return nil
 }
 
 // printVerbose logs the message if verbose is true

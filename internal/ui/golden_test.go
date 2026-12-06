@@ -152,6 +152,10 @@ func keyMsg(name string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyBackspace}
 	case "ctrl+a":
 		return tea.KeyPressMsg{Code: 'a', Mod: tea.ModCtrl}
+	case "ctrl+c":
+		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	case "ctrl+u":
+		return tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl}
 	}
 	r := []rune(name)[0]
 	return tea.KeyPressMsg{Code: r, Text: name}
@@ -302,6 +306,32 @@ func failingDelete(t *testing.T, files []*trash.File) tea.Model {
 	return m
 }
 
+// fakeRestore is a trash that restores every file but those in fail, and
+// puts nothing anywhere
+type fakeRestore struct {
+	trash.Trash
+	fail map[string]error
+}
+
+func (r *fakeRestore) Restore(f *trash.File, _ string) error { return r.fail[f.Name] }
+func (r *fakeRestore) Put(string) error                      { return nil }
+
+// restoring is the UI whose trash restores files but main.go, which it
+// has no permission to restore
+func restoring(opts func(o *RenderOptions)) func(t *testing.T, files []*trash.File) tea.Model {
+	return func(t *testing.T, files []*trash.File) tea.Model {
+		m, ok := mainModel(files, opts).(Model)
+		if !ok {
+			t.Fatal("the main model is not a Model")
+		}
+		denied := &fs.PathError{Op: "rename", Path: "main.go", Err: syscall.EACCES}
+		m.trash = &fakeRestore{fail: map[string]error{"main.go": denied}}
+		return m
+	}
+}
+
+func withConfirm(o *RenderOptions) { o.RestoreConfirm = true }
+
 // withStyle sets every color of ui.style: to a value of its own when custom,
 // or to none, as for colors left out of a config file.
 func withStyle(custom bool) func(o *RenderOptions) {
@@ -444,6 +474,14 @@ var goldenCases = []goldenCase{
 	// a permanent delete that partly fails keeps the UI open
 	{name: "delete-failed", keys: []string{"space", "space", "space", "D", "y"}, model: failingDelete},
 	{name: "delete-failed-key", keys: []string{"space", "space", "space", "D", "y", "j"}, model: failingDelete},
+	{name: "restore-confirm", keys: []string{"enter"}, model: restoring(withConfirm)},
+	{name: "restore-confirm-files", keys: []string{"space", "space", "enter"}, model: restoring(withConfirm)},
+	{name: "restore-pane", keys: []string{"ctrl+a", "enter"}, model: restoring(nil)},
+	{name: "restore-pane-narrow", width: 50, keys: []string{"ctrl+a", "enter"}, model: restoring(nil)},
+	{name: "restore-pane-edit", keys: typed([]string{"ctrl+a", "enter", "r", "ctrl+u"}, "a/b"), model: restoring(nil)},
+	{name: "restore-pane-edit-error", keys: append(typed([]string{"ctrl+a", "enter", "r", "ctrl+u"}, "a/b"), "enter"), model: restoring(nil)},
+	{name: "restore-pane-actions", keys: []string{"ctrl+a", "enter", "o", "down", "s"}, model: restoring(nil)},
+	{name: "restore-failed", keys: []string{"ctrl+a", "enter", "enter"}, model: restoring(nil)},
 	{name: "delete-failed-narrow", width: 50, keys: []string{"space", "space", "space", "D", "y"}, model: failingDelete},
 	{name: "confirm-preview-right", width: 120, opts: func(o *RenderOptions) {
 		o.DeleteEnabled = true
@@ -482,14 +520,6 @@ var goldenCases = []goldenCase{
 	}},
 	{name: "prompt-confirm-yes-typed", keys: []string{"Y", "E", "S"}, model: func(t *testing.T, _ []*trash.File) tea.Model {
 		m := newConfirmYesModel("Type YES to delete 3 files:")
-		return &m
-	}},
-	{name: "prompt-input", model: func(t *testing.T, files []*trash.File) tea.Model {
-		m := newInputFilenameModel(files[0])
-		return &m
-	}},
-	{name: "prompt-input-error", keys: []string{"a", " ", "b"}, model: func(t *testing.T, files []*trash.File) tea.Model {
-		m := newInputFilenameModel(files[0])
 		return &m
 	}},
 }

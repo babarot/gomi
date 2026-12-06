@@ -56,8 +56,8 @@ function trashFiles() {
 
 // the cases of golden_test.go the site's terminal can show. The others set
 // what the site does not have: ui.preview.position, ui.height, permanent
-// deletion, ui.style, ui.theme, the prompts outside the TUI and a preview
-// still being read.
+// deletion, ui.style, ui.theme, the prompts outside the TUI, a preview
+// still being read, and a restore that fails.
 // typed is the keys that type s, after the keys before it
 const typed = (before, s) => [...before, ...[...s].map(c => (c === ' ' ? 'space' : c))];
 
@@ -125,6 +125,13 @@ const cases = [
   { name: 'detail-help', keys: ['detail', '?'] },
   { name: 'detail-taken', keys: ['down', 'down', 'down', 'down', 'down', 'detail'] },
   { name: 'group-from-marks', width: 120, view: 'places', keys: ['G'] },
+  { name: 'restore-confirm', confirm: true, keys: ['enter'] },
+  { name: 'restore-confirm-files', confirm: true, keys: ['space', 'space', 'enter'] },
+  { name: 'restore-pane', keys: ['ctrl+a', 'enter'] },
+  { name: 'restore-pane-narrow', width: 50, keys: ['ctrl+a', 'enter'] },
+  { name: 'restore-pane-edit', keys: typed(['ctrl+a', 'enter', 'r', 'ctrl+u'], 'a/b') },
+  { name: 'restore-pane-edit-error', keys: [...typed(['ctrl+a', 'enter', 'r', 'ctrl+u'], 'a/b'), 'enter'] },
+  { name: 'restore-pane-actions', keys: ['ctrl+a', 'enter', 'o', 'down', 's'] },
 ];
 
 // key names of golden_test.go as the terminal takes them
@@ -137,6 +144,7 @@ function screen(c) {
   const term = createTerminal({
     now: () => new Date(goldenNow), home: '/home/user', previewDelay: 0,
     cwd: c.cwd ? tilde(c.cwd) : '/nowhere', scope: c.scope || 'auto', view: c.view || 'group',
+    confirm: !!c.confirm,
   });
   trashFiles().forEach(f => term.add(f));
   // the TUI alone, without the shell above it

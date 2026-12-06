@@ -66,8 +66,15 @@ type Model struct {
 	sizing    int
 
 	// File data
-	files   []File
-	choices []File
+	files []File
+
+	// restore is the restore enter started, while it asks or runs; report
+	// is what restoring each file did, for Render to return
+	restore *restoreRound
+	report  []RestoreResult
+	// restoreConfirm asks before restoring files no other file or name is
+	// in the way of, as restore.confirm says
+	restoreConfirm bool
 
 	// Selection tracking
 	selection *SelectionManager
@@ -169,6 +176,8 @@ func NewModel(t trash.Trash, files []*trash.File, opts RenderOptions) Model {
 		height:    defaultHeight,
 		cursorY:   -1,
 		home:      home,
+
+		restoreConfirm: opts.RestoreConfirm,
 	}
 	m.settled = !m.waitsForCursor()
 	if opts.Layout != nil {

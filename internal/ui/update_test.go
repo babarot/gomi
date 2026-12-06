@@ -413,49 +413,6 @@ func TestUpdate_ConfirmView_OtherKeysDoNothing(t *testing.T) {
 	}
 }
 
-func TestUpdate_ListView_Enter_NoFiles(t *testing.T) {
-	m := newTestModel()
-	m.selection = &SelectionManager{items: []File{}}
-	m.state.SetView(ListView)
-
-	// Add an item to the list so SelectedItem works
-	f := newTestFile("test.txt")
-	m.list.setFiles([]File{f}, now())
-
-	msg := tea.KeyPressMsg{Code: tea.KeyEnter}
-	updated, cmd := m.Update(msg)
-	model := asModel(t, updated)
-
-	// With no selection manager items, it should pick the current item
-	if len(model.choices) != 1 {
-		t.Errorf("choices = %d, want 1", len(model.choices))
-	}
-	if cmd == nil {
-		t.Error("should return tea.Quit cmd")
-	}
-}
-
-func TestUpdate_ListView_Enter_WithSelection(t *testing.T) {
-	m := newTestModel()
-
-	f1 := newTestFile("a.txt")
-	f2 := newTestFile("b.txt")
-	m.selection = &SelectionManager{items: []File{f1, f2}}
-	m.state.SetView(ListView)
-	m.list.setFiles([]File{f1, f2}, now())
-
-	msg := tea.KeyPressMsg{Code: tea.KeyEnter}
-	updated, cmd := m.Update(msg)
-	model := asModel(t, updated)
-
-	if len(model.choices) != 2 {
-		t.Errorf("choices = %d, want 2", len(model.choices))
-	}
-	if cmd == nil {
-		t.Error("should return tea.Quit cmd")
-	}
-}
-
 func TestUpdate_ShowDetailMsg(t *testing.T) {
 	m := newTestModel()
 

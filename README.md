@@ -92,7 +92,9 @@ This opens the trash under the prompt, using the rows below it (see `ui.height`)
 - `?` shows every key.
 - A click puts the cursor on a file, a click on `view:` in the header goes to the next view as `v` does, and the wheel moves the cursor in the list and scrolls the preview under the pointer. This works while typing in the filter too, keeping what was typed. Dragging the edge of the preview beside the list resizes it, and a double click on the edge puts it back; the size is kept for the next launch in `$XDG_STATE_HOME/gomi/state.json` (`~/.local/state/gomi/state.json`). Restoring and deleting stay on keys. While gomi takes the mouse, hold Shift (Option in some terminals) to select text on the screen.
 
-A mark at the end of a row tells what restoring the file would meet: `!` means something has its name there now, so gomi asks for a new name, and `+` means its directory is gone, so gomi makes it again. The marks look at each file alone: when two files from the same path are restored at once, the second one asks for a new name without a mark.
+A mark at the end of a row tells what restoring the file would meet: `!` means something has its name there now, and `+` means its directory is gone, so gomi makes it again.
+
+When something is in the way of a file `enter` restores, a pane opens under the list with a row for each file and how it goes back. A file whose name is taken gets a new name (`notes_1.txt`); `r` edits it, `o` puts what is there in the trash and restores over it, and `s` leaves the file in the trash. Two files from the same path take the same place too: the newest goes back under its name, and the others are asked about. `enter` restores, and `esc` goes back to the list with the files still selected. When nothing is in the way, the status line asks (see `restore.confirm`). A file that cannot be restored keeps gomi open, with the pane telling why, so that it can be tried again, renamed or skipped. Once gomi is gone, it prints what it replaced, and what it could not restore on stderr, exiting with 1.
 
 ## Installation
 
@@ -229,8 +231,9 @@ core:
       - "/lib64"
 
   restore:
-    confirm: true       # If true, prompts for confirmation before restoring (yes/no)
-    verbose: true       # If true, displays detailed restoration information
+    confirm: true       # If true, the status line asks before restoring files nothing is in the way of
+                        # ('y' restores, 'esc' goes back); a file in the way always opens the restore pane
+    verbose: true       # If true, prints each file restored and skipped once gomi is gone
 
   permanent_delete:
     enable: false       # If true, enables permanent deletion of files from trash.

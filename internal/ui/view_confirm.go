@@ -37,7 +37,7 @@ func (m Model) dimmed(s string) string {
 
 // dimWhileConfirming dims s while the confirmation is open
 func (m Model) dimWhileConfirming(s string) string {
-	if !m.state.Confirming() {
+	if !m.asking() {
 		return s
 	}
 	return m.dimmed(s)

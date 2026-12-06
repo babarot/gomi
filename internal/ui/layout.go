@@ -46,10 +46,18 @@ type layout struct {
 // the terminal has room for.
 func (m Model) listLayout() layout {
 	chrome := 1 + 2 + lipgloss.Height(m.helpView()) // header; count and status; help
+	if m.paneShown() {
+		// the restore pane takes the place of the status and the help
+		chrome = 1 + 1 + m.restoreHeight()
+	}
 	if m.list.filtering || m.list.filter.Value() != "" {
 		chrome++
 	}
 	avail := max(1, m.height-chrome)
+	if m.paneShown() {
+		// on a short terminal the pane keeps its rows, and the list none
+		avail = max(0, m.height-chrome)
+	}
 	l := layout{listW: m.width, rows: avail}
 
 	switch m.config.Preview.Position {

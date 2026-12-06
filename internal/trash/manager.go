@@ -211,8 +211,9 @@ func (m *Manager) Restore(file *File, dst string) error {
 		dst = file.OriginalPath
 	}
 
-	// Check if destination exists
-	if _, err := os.Stat(dst); err == nil {
+	// Check if anything is at the destination; Lstat, so that a symlink
+	// whose target is gone is not replaced
+	if _, err := os.Lstat(dst); err == nil {
 		return ErrFileExists
 	}
 
