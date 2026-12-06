@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -215,6 +216,23 @@ func TestManager_Restore(t *testing.T) {
 			t.Errorf("expected ErrFileExists, got %v", err)
 		}
 	})
+}
+
+// A symlink whose target is gone is something at the destination too, so
+// that restoring does not replace it
+func TestManager_Restore_DanglingSymlink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
+	dst := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(filepath.Join(t.TempDir(), "gone"), dst); err != nil {
+		t.Fatal(err)
+	}
+	m := &Manager{storages: []Storage{&mockStorage{trashes: []string{"/trash"}}}}
+	file := &File{Name: "link", TrashPath: "/trash/link", OriginalPath: dst}
+	if err := m.Restore(file, ""); !IsFileExists(err) {
+		t.Errorf("expected ErrFileExists, got %v", err)
+	}
 }
 
 func TestManager_Remove(t *testing.T) {

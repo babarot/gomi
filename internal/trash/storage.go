@@ -197,7 +197,11 @@ type Storage interface {
 	// Put moves the file at src path to trash
 	Put(src string) error
 
-	// Restore restores the given file from trash to its original location
+	// Restore restores the given file from trash to its original location.
+	// An error returned after the file is moved wraps ErrAfterMove, or
+	// fs.ErrSourceRemains when the file was copied and its copy in the
+	// trash could not be removed, so that the caller does not take the
+	// file for one still in the trash.
 	// If dst is specified, the file will be restored to that location instead
 	Restore(file *File, dst string) error
 
