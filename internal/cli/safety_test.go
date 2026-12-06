@@ -26,12 +26,9 @@ import (
 type scriptedPrompter struct {
 	confirm    []bool // answers to Confirm, in order; false once used up
 	confirmYes bool
-	newName    string
-	inputErr   error
 
 	confirmPrompts    []string
 	confirmYesPrompts []string
-	inputAsked        int
 }
 
 func (p *scriptedPrompter) Confirm(prompt string) bool {
@@ -49,13 +46,8 @@ func (p *scriptedPrompter) ConfirmYes(prompt string) bool {
 	return p.confirmYes
 }
 
-func (p *scriptedPrompter) InputFilename(*trash.File) (string, error) {
-	p.inputAsked++
-	return p.newName, p.inputErr
-}
-
 func (p *scriptedPrompter) asked() int {
-	return len(p.confirmPrompts) + len(p.confirmYesPrompts) + p.inputAsked
+	return len(p.confirmPrompts) + len(p.confirmYesPrompts)
 }
 
 // diskTrash is a trash kept in a directory: Put moves a file into it,
@@ -456,143 +448,53 @@ func TestPruneOrphans_DeclineOrDryRunRemovesNothing(t *testing.T) {
 	}
 }
 
-func TestRestoreFile_NoConflictRestoresToOriginalPath(t *testing.T) {
-	tr := newDiskTrash(t)
-	dst := filepath.Join(t.TempDir(), "doc.txt")
-	f := tr.add(t, "doc.txt", dst, "content", time.Hour)
-	p := &scriptedPrompter{}
-	cli := &CLI{config: config.NewDefaultConfig(), trash: tr, prompter: p}
-	cli.config.Core.Restore.Confirm = false
+// Once the UI is gone, Restore tells what restoring each file did, and
+// exits with an error when a file was not restored
+func TestRestore_Report(t *testing.T) {
+	file := func(name string) *trash.File { return &trash.File{Name: name} }
+	results := []ui.RestoreResult{
+		{File: file("a.txt"), Dst: "/w/a.txt"},
+		{File: file("b.txt"), Dst: "/w/b.txt", Replaced: true},
+		{File: file("c.txt"), Dst: "/w/c.txt", Skipped: true},
+		{File: file("d.txt"), Dst: "/w/d.txt", Warning: errors.New("history not saved")},
+		{File: file("e.txt"), Dst: "/w/e.txt", Err: errors.New("disk full")},
+		{File: file("f.txt"), Dst: "/w/f.txt", Err: ui.ErrRestoreStopped},
+	}
+	orig := render
+	render = func(trash.Trash, ui.Loader, ui.RenderOptions) ([]ui.RestoreResult, error) {
+		return results, nil
+	}
+	t.Cleanup(func() { render = orig })
 
-	if err := cli.restoreFile(f); err != nil {
-		t.Fatalf("restoreFile() = %v", err)
+	for _, verbose := range []bool{false, true} {
+		cli := &CLI{config: config.NewDefaultConfig(), trash: newDiskTrash(t)}
+		cli.config.Core.Restore.Verbose = verbose
+		var err error
+		var out string
+		stderr := captureStderr(t, func() {
+			out = captureStdout(t, func() { err = cli.Restore() })
+		})
+		if !errors.Is(err, errNotRestored) {
+			t.Errorf("verbose %v: Restore() = %v, want errNotRestored", verbose, err)
+		}
+		wantOut := []string{"Replaced /w/b.txt with 'b.txt' (the old one is in the trash)"}
+		if verbose {
+			wantOut = append(wantOut, "Restored 'a.txt' to /w/a.txt", "Skipped 'c.txt'", "Restored 'd.txt' to /w/d.txt")
+		}
+		for _, w := range wantOut {
+			if !strings.Contains(out, w) {
+				t.Errorf("verbose %v: stdout %q does not have %q", verbose, out, w)
+			}
+		}
+		if !verbose && strings.Contains(out, "Restored") {
+			t.Errorf("stdout %q tells what was restored without restore.verbose", out)
+		}
+		for _, w := range []string{"history not saved", "Could not restore 'e.txt': disk full", "'f.txt' was not restored (stopped)"} {
+			if !strings.Contains(stderr, w) {
+				t.Errorf("verbose %v: stderr %q does not have %q", verbose, stderr, w)
+			}
+		}
 	}
-	if p.asked() != 0 {
-		t.Errorf("prompted %d times with nothing in the way", p.asked())
-	}
-	assertContent(t, dst, "content")
-	assertGone(t, f.TrashPath)
-}
-
-func TestRestoreFile_DeclinedConfirmationRestoresNothing(t *testing.T) {
-	tr := newDiskTrash(t)
-	dst := filepath.Join(t.TempDir(), "doc.txt")
-	f := tr.add(t, "doc.txt", dst, "content", time.Hour)
-	p := &scriptedPrompter{confirm: []bool{false}}
-	cli := &CLI{config: config.NewDefaultConfig(), trash: tr, prompter: p}
-	cli.config.Core.Restore.Confirm = true
-
-	if err := cli.restoreFile(f); err != nil {
-		t.Fatalf("restoreFile() = %v", err)
-	}
-	if len(p.confirmPrompts) != 1 {
-		t.Errorf("asked Confirm %d times, want 1", len(p.confirmPrompts))
-	}
-	if len(tr.restored) != 0 {
-		t.Errorf("restored to %v after the confirmation was declined", tr.restored)
-	}
-	assertGone(t, dst)
-	assertExists(t, f.TrashPath)
-}
-
-// conflictFixture is a trashed doc.txt whose original path is taken by
-// another file
-func conflictFixture(t *testing.T) (tr *diskTrash, f *trash.File, dir, existing string) {
-	t.Helper()
-	tr = newDiskTrash(t)
-	dir = t.TempDir()
-	existing = filepath.Join(dir, "doc.txt")
-	if err := os.WriteFile(existing, []byte("keep me"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	f = tr.add(t, "doc.txt", existing, "from trash", time.Hour)
-	return tr, f, dir, existing
-}
-
-func TestRestoreFile_ConflictRenames(t *testing.T) {
-	tr, f, dir, existing := conflictFixture(t)
-	p := &scriptedPrompter{newName: "doc-2.txt"}
-	cli := &CLI{config: config.NewDefaultConfig(), trash: tr, prompter: p}
-	cli.config.Core.Restore.Confirm = false
-
-	if err := cli.restoreFile(f); err != nil {
-		t.Fatalf("restoreFile() = %v", err)
-	}
-	if p.inputAsked != 1 {
-		t.Errorf("asked for a new name %d times, want 1", p.inputAsked)
-	}
-	assertContent(t, existing, "keep me")
-	assertContent(t, filepath.Join(dir, "doc-2.txt"), "from trash")
-}
-
-func TestRestoreFile_ConflictCanceledRestoresNothing(t *testing.T) {
-	tr, f, _, existing := conflictFixture(t)
-	p := &scriptedPrompter{newName: "partial", inputErr: ui.ErrInputCanceled}
-	cli := &CLI{config: config.NewDefaultConfig(), trash: tr, prompter: p}
-
-	if err := cli.restoreFile(f); err != nil {
-		t.Fatalf("restoreFile() = %v, want nil on cancel", err)
-	}
-	if len(tr.restored) != 0 {
-		t.Errorf("restored to %v after the rename was canceled", tr.restored)
-	}
-	assertContent(t, existing, "keep me")
-	assertExists(t, f.TrashPath)
-}
-
-func TestRestoreFile_ConflictInputErrorPropagates(t *testing.T) {
-	tr, f, _, existing := conflictFixture(t)
-	p := &scriptedPrompter{inputErr: errors.New("no tty")}
-	cli := &CLI{config: config.NewDefaultConfig(), trash: tr, prompter: p}
-
-	err := cli.restoreFile(f)
-	if err == nil || !strings.Contains(err.Error(), "no tty") {
-		t.Errorf("restoreFile() = %v, want the input error", err)
-	}
-	if len(tr.restored) != 0 {
-		t.Errorf("restored to %v after the input failed", tr.restored)
-	}
-	assertContent(t, existing, "keep me")
-}
-
-// A new name that is taken too asks once more before restoring over it
-func TestRestoreFile_NewNameAlsoTakenAsksAgain(t *testing.T) {
-	tr, f, dir, existing := conflictFixture(t)
-	taken := filepath.Join(dir, "doc-2.txt")
-	if err := os.WriteFile(taken, []byte("keep me too"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	p := &scriptedPrompter{newName: "doc-2.txt", confirm: []bool{false}}
-	cli := &CLI{config: config.NewDefaultConfig(), trash: tr, prompter: p}
-	cli.config.Core.Restore.Confirm = false
-
-	if err := cli.restoreFile(f); err != nil {
-		t.Fatalf("restoreFile() = %v", err)
-	}
-	if len(p.confirmPrompts) != 1 || !strings.Contains(p.confirmPrompts[0], "already exists") {
-		t.Errorf("prompts = %q, want one warning that the name exists", p.confirmPrompts)
-	}
-	if len(tr.restored) != 0 {
-		t.Errorf("restored to %v after the overwrite was declined", tr.restored)
-	}
-	assertContent(t, existing, "keep me")
-	assertContent(t, taken, "keep me too")
-	assertExists(t, f.TrashPath)
-}
-
-func TestRestoreFile_RestoreErrorPropagates(t *testing.T) {
-	tr := newDiskTrash(t)
-	dst := filepath.Join(t.TempDir(), "doc.txt")
-	f := tr.add(t, "doc.txt", dst, "content", time.Hour)
-	tr.restoreErr = errors.New("disk full")
-	cli := &CLI{config: config.NewDefaultConfig(), trash: tr, prompter: &scriptedPrompter{}}
-	cli.config.Core.Restore.Confirm = false
-
-	err := cli.restoreFile(f)
-	if err == nil || !strings.Contains(err.Error(), "disk full") {
-		t.Errorf("restoreFile() = %v, want the Restore error", err)
-	}
-	assertExists(t, f.TrashPath)
 }
 
 // Restore says why there is nothing to show once the file browser, which
@@ -600,7 +502,7 @@ func TestRestoreFile_RestoreErrorPropagates(t *testing.T) {
 func TestRestore_BeforeTheBrowser(t *testing.T) {
 	// the file browser ends with what reading the trash returned
 	orig := render
-	render = func(_ trash.Trash, load ui.Loader, _ ui.RenderOptions) ([]*trash.File, error) {
+	render = func(_ trash.Trash, load ui.Loader, _ ui.RenderOptions) ([]ui.RestoreResult, error) {
 		_, err := load(nil)
 		return nil, err
 	}

@@ -41,6 +41,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.state.Confirming() {
 			return m.updateConfirmView(msg)
 		}
+		if m.restoring() {
+			return m.updateRestore(msg)
+		}
 		if (m.sortMenu || m.helpOpen) && msg.String() == "ctrl+c" {
 			m.state.SetView(Quitting)
 			return m, tea.Quit
@@ -71,6 +74,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return next, cmd
 		}
+
+	case restoredMsg:
+		return m, m.restored(msg)
+	case restoreTickMsg:
+		if m.restore != nil && m.restore.phase == phaseRunning {
+			return m, restoreTickCmd()
+		}
+		return m, nil
 
 	case tea.MouseClickMsg:
 		return m.updateMouse(msg)
@@ -354,14 +365,17 @@ func (m Model) updateListView(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case key.Matches(msg, m.keyMap.List.Enter):
-		m.choices = m.targets(t)
+		files := m.targets(t)
+		if len(files) == 0 {
+			return m, nil
+		}
 		slog.Debug("key input: enter",
 			"files",
-			strings.Join(lo.Map(m.choices, func(file File, _ int) string {
+			strings.Join(lo.Map(files, func(file File, _ int) string {
 				return file.OriginalPath
 			}), "\n"),
 		)
-		return m, tea.Quit
+		return m, m.startRestore(files)
 
 	case key.Matches(msg, m.keyMap.Common.Help):
 		m.helpOpen = true

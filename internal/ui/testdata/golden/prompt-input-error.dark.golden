@@ -1,8 +1,0 @@
--- screen --
-? New name to avoid to overwrite: a b 
-✘ not valid chars are included
--- styles --
-L1 0-1 fg=#41784f
-L1 37-38 reverse
-L2 0-1 fg=#fc3e35
-L2 2-30 fg=c240

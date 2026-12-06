@@ -50,7 +50,6 @@ const (
 // Common errors
 var (
 	ErrCannotPreview = errors.New("cannot preview")
-	ErrInputCanceled = errors.New("input is canceled")
 )
 
 // now returns the current time; tests replace it to render fixed relative times
@@ -68,6 +67,8 @@ type RenderOptions struct {
 	DeleteEnabled bool
 	// Layout keeps the sizes the preview was dragged to; nil keeps none
 	Layout Layout
+	// RestoreConfirm asks before restoring files nothing is in the way of
+	RestoreConfirm bool
 }
 
 // Init implements tea.Model
@@ -109,11 +110,12 @@ var cursorWait = 250 * time.Millisecond
 // cursorWaitedMsg says the wait for the cursor position is over
 type cursorWaitedMsg struct{}
 
-// Render displays the file selection interface and returns the selected
-// files. The UI starts at once and reads the files with load, showing that
-// it reads them until they are all read. The error load returns ends the
-// UI with nothing drawn, and is returned as it is.
-func Render(t trash.Trash, load Loader, opts RenderOptions) ([]*trash.File, error) {
+// Render shows the files in the trash, restores those chosen, and returns
+// what restoring each did, for the caller to tell once the UI is gone. The
+// UI starts at once and reads the files with load, showing that it reads
+// them until they are all read. The error load returns ends the UI with
+// nothing drawn, and is returned as it is.
+func Render(t trash.Trash, load Loader, opts RenderOptions) ([]RestoreResult, error) {
 	// Create and initialize the model
 	m := NewModel(t, nil, opts)
 	m.load = load
@@ -149,19 +151,10 @@ func Render(t trash.Trash, load Loader, opts RenderOptions) ([]*trash.File, erro
 	if finalModel.loadErr != nil {
 		return nil, finalModel.loadErr
 	}
-	if finalModel.state.current == Quitting {
+	if len(finalModel.report) == 0 {
 		if msg := opts.Config.ExitMessage; msg != "" {
 			fmt.Println(msg)
 		}
-		return nil, nil
 	}
-
-	// Convert UI files back to trash files
-	choices := finalModel.choices
-	trashFiles := make([]*trash.File, len(choices))
-	for i, file := range choices {
-		trashFiles[i] = file.File
-	}
-
-	return trashFiles, nil
+	return finalModel.report, nil
 }

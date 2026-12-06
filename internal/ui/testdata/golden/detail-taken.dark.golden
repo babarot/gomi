@@ -4,7 +4,7 @@
 │ From     ~/projects/gomi                                                     │
 │ Deleted  2025-06-12 09:59  3 days ago                                        │
 │ Size     34B  file                                                           │
-│ Restore  ! a file has its name there now; gomi asks for a new name           │
+│ Restore  ! a file has its name there now; enter asks what to do              │
 │ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ │
 │ core:                                                                        │
 │   trash:                                                                     │
@@ -51,7 +51,7 @@ L5 16-20 fg=#777777
 L5 79-80 fg=#eeeedd
 L6 0-1 fg=#eeeedd
 L6 2-9 fg=#777777
-L6 11-68 fg=#f7768e
+L6 11-65 fg=#f7768e
 L6 79-80 fg=#eeeedd
 L7 0-1 fg=#eeeedd
 L7 2-78 fg=#3c3c3c

@@ -53,12 +53,32 @@ type Confirm struct {
 	No  key.Binding
 }
 
+// Restore holds the keys of the restore pane and of the restore asked
+// about on the status line
+type Restore struct {
+	Yes     key.Binding
+	No      key.Binding
+	Restore key.Binding
+	Rename  key.Binding
+	Replace key.Binding
+	Skip    key.Binding
+	Up      key.Binding
+	Down    key.Binding
+	// Move is the help of Up and Down together
+	Move   key.Binding
+	Back   key.Binding
+	OK     key.Binding
+	Cancel key.Binding
+	Stop   key.Binding
+}
+
 // KeyMap holds all key bindings and help functions
 type KeyMap struct {
 	Common  Common
 	List    List
 	Detail  Detail
 	Confirm Confirm
+	Restore Restore
 
 	// Function to generate help view
 	shortHelp func() []key.Binding
@@ -204,6 +224,22 @@ func NewKeyMap(cfg KeyMapConfig) *KeyMap {
 			key.WithKeys("n", "N", "esc"),
 			key.WithHelp("esc", "keep"),
 		),
+	}
+
+	km.Restore = Restore{
+		Yes:     key.NewBinding(key.WithKeys("y", "Y"), key.WithHelp("y", "restore")),
+		No:      key.NewBinding(key.WithKeys("n", "N", "esc"), key.WithHelp("esc", "back")),
+		Restore: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "restore")),
+		Rename:  key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "rename")),
+		Replace: key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "replace")),
+		Skip:    key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "skip")),
+		Up:      key.NewBinding(key.WithKeys("up", "k")),
+		Down:    key.NewBinding(key.WithKeys("down", "j")),
+		Move:    key.NewBinding(key.WithKeys("up", "down"), key.WithHelp("↑/↓", "move")),
+		Back:    key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "back")),
+		OK:      key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "ok")),
+		Cancel:  key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "cancel")),
+		Stop:    key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "stop after this file")),
 	}
 
 	// Set default full help function

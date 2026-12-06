@@ -196,7 +196,7 @@ func (m Model) foldPane(r row, w, h int) string {
 func (m Model) restoreText(f File) string {
 	switch m.origins[f.TrashPath] {
 	case originTaken:
-		return m.fg(m.palette.Dialog).Render("! a file has its name there now; gomi asks for a new name")
+		return m.fg(m.palette.Dialog).Render("! a file has its name there now; enter asks what to do")
 	case originGone:
 		return m.fg(m.palette.Description).Render("+ its folder is gone; gomi makes it again")
 	case originBack:

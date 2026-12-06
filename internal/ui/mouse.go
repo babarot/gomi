@@ -65,7 +65,7 @@ func (m Model) frameTop() int {
 // does throws away what was typed, and it keeps the focus while the mouse
 // moves the cursor or scrolls, as the arrows do while typing.
 func (m Model) mouseTakesNothing() bool {
-	return m.state.Confirming() || m.sortMenu || m.helpOpen
+	return m.asking() || m.sortMenu || m.helpOpen
 }
 
 // updateMouse handles a click, a turn of the wheel, and a drag

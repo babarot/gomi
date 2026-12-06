@@ -64,7 +64,6 @@ type RmOption struct {
 type Prompter interface {
 	Confirm(prompt string) bool
 	ConfirmYes(prompt string) bool
-	InputFilename(file *trash.File) (string, error)
 }
 
 type CLI struct {
@@ -320,6 +319,5 @@ func newTrashManager(cfg *config.Config) (*trash.Manager, error) {
 // uiPrompter is the default Prompter implementation that delegates to the ui package.
 type uiPrompter struct{}
 
-func (p *uiPrompter) Confirm(prompt string) bool                  { return ui.Confirm(prompt) }
-func (p *uiPrompter) ConfirmYes(prompt string) bool               { return ui.ConfirmYes(prompt) }
-func (p *uiPrompter) InputFilename(f *trash.File) (string, error) { return ui.InputFilename(f) }
+func (p *uiPrompter) Confirm(prompt string) bool    { return ui.Confirm(prompt) }
+func (p *uiPrompter) ConfirmYes(prompt string) bool { return ui.ConfirmYes(prompt) }

@@ -61,12 +61,15 @@ func (m Model) listView() string {
 			continue
 		}
 		line := m.rowLine(rows[j], j == m.list.cursor, l.listW)
-		if m.state.Confirming() && !m.rowDoomed(rows[j]) {
+		switch {
+		case m.state.Confirming() && !m.rowDoomed(rows[j]):
+			line = m.dimmed(line)
+		case m.restoring() && (m.paneShown() || !m.rowInRestore(rows[j])):
 			line = m.dimmed(line)
 		}
 		shown = append(shown, line)
 	}
-	if len(rows) == 0 {
+	if len(rows) == 0 && n > 0 {
 		shown[0] = "  " + m.fg(m.palette.Description).Render(m.emptyText())
 	}
 
@@ -88,6 +91,10 @@ func (m Model) listView() string {
 	default:
 		lines = append(lines, shown...)
 		lines = append(lines, m.dimWhileConfirming(m.countLine(rows, n)))
+	}
+	if m.paneShown() {
+		lines = append(lines, m.paneView()...)
+		return strings.Join(lines, "\n")
 	}
 	lines = append(lines, m.statusLine(), m.dimWhileConfirming(m.helpView()))
 	return strings.Join(lines, "\n")
@@ -617,6 +624,9 @@ func (m Model) countLine(rows []row, n int) string {
 func (m Model) statusLine() string {
 	if m.state.Confirming() {
 		return m.confirmLine()
+	}
+	if m.restoring() {
+		return m.restoreLine()
 	}
 	if m.sortMenu {
 		return m.sortLine()

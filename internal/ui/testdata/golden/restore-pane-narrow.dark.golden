@@ -1,0 +1,103 @@
+-- screen --
+ gomi  12 in the trash · 1.7K
+── Today ─────────────────────── 2 files · 166B ──
+▎ ✓ 10:00   main.go       ~/projects/gomi   72B
+  ✓ 07:00   notes/        ~/docs            94B
+── Yesterday ───────────────────── 1 file · 12B ──
+  ✓ 10:00   archive.bin   ~/Downloads       12B
+── Friday ─────────────────────── 1 file · 1.4K ──
+  ✓ 10:00   long.txt      ~/projects/gomi  1.4K
+── Thursday ───────────────────── 2 files · 78B ──
+  ✓ 10:00 ┌ README.md     ~/projects/gomi   44B
+  ✓       └ config.yaml   ~/projects/gomi   34B !
+── Tuesday ──────────────────────── 1 file · 2B ──
+  ✓ 10:00   a-very-long…  ~/projects/gomi    2B
+── Monday ───────────────────────── 1 file · 2B ──
+  ✓ 10:00   another-qui…  ~/projects/gomi    2B
+── Sun, Jun 8 ───────────────────── 1 file · 2B ──
+  ✓ 10:00   yet-another…  ~/projects/gomi    2B
+── Thu, Jun 5 ───────────────────── 1 file · 9B ──
+  12 files · ↓ 3 more   ! a file has its name now…
+╭─ restore 12 files ───────────────── 1-8 of 12 ─╮
+│     main.go          back                      │
+│     notes/           back                      │
+│     archive.bin      back                      │
+│     long.txt         back                      │
+│     README.md        back                      │
+│ ▎   config.yaml   !  rename to config_1.yaml   │
+│     a-very-long…     back                      │
+│     another-qui…     back                      │
+╰────────────────────────────────────────────────╯
+  enter restore 12 • r rename • o replace • s ski…
+-- styles --
+L1 1-29 fg=#4d4d4d
+L2 0-50 fg=#4d4d4d
+L3 0-47 fg=#4d4d4d
+L4 2-47 fg=#4d4d4d
+L5 0-50 fg=#4d4d4d
+L6 2-47 fg=#4d4d4d
+L7 0-50 fg=#4d4d4d
+L8 2-47 fg=#4d4d4d
+L9 0-50 fg=#4d4d4d
+L10 2-47 fg=#4d4d4d
+L11 2-49 fg=#4d4d4d
+L12 0-50 fg=#4d4d4d
+L13 2-47 fg=#4d4d4d
+L14 0-50 fg=#4d4d4d
+L15 2-47 fg=#4d4d4d
+L16 0-50 fg=#4d4d4d
+L17 2-47 fg=#4d4d4d
+L18 0-50 fg=#4d4d4d
+L19 2-50 fg=#4d4d4d
+L20 0-2 fg=#eeeedd
+L20 3-19 fg=#bbbbbb bold
+L20 20-37 fg=#eeeedd
+L20 38-47 fg=#777777
+L20 48-50 fg=#eeeedd
+L21 0-1 fg=#eeeedd
+L21 6-13 fg=#e4e4e4 bold
+L21 23-27 fg=#777777
+L21 49-50 fg=#eeeedd
+L22 0-1 fg=#eeeedd
+L22 6-12 fg=#7aa2f7 bold
+L22 23-27 fg=#777777
+L22 49-50 fg=#eeeedd
+L23 0-1 fg=#eeeedd
+L23 6-17 fg=#e4e4e4 bold
+L23 23-27 fg=#777777
+L23 49-50 fg=#eeeedd
+L24 0-1 fg=#eeeedd
+L24 6-14 fg=#e4e4e4 bold
+L24 23-27 fg=#777777
+L24 49-50 fg=#eeeedd
+L25 0-1 fg=#eeeedd
+L25 6-15 fg=#e4e4e4 bold
+L25 23-27 fg=#777777
+L25 49-50 fg=#eeeedd
+L26 0-1 fg=#eeeedd
+L26 2-6 fg=#ad58b4 bg=#2e2e2e
+L26 6-20 fg=#e4e4e4 bg=#2e2e2e bold
+L26 20-23 fg=#f7768e bg=#2e2e2e bold
+L26 23-33 fg=#777777 bg=#2e2e2e
+L26 33-48 fg=#e4e4e4 bg=#2e2e2e bold
+L26 49-50 fg=#eeeedd
+L27 0-1 fg=#eeeedd
+L27 6-18 fg=#e4e4e4 bold
+L27 23-27 fg=#777777
+L27 49-50 fg=#eeeedd
+L28 0-1 fg=#eeeedd
+L28 6-18 fg=#e4e4e4 bold
+L28 23-27 fg=#777777
+L28 49-50 fg=#eeeedd
+L29 0-50 fg=#eeeedd
+L30 2-7 fg=#626262
+L30 8-18 fg=#4a4a4a
+L30 19-20 fg=#3c3c3c
+L30 21-22 fg=#626262
+L30 23-29 fg=#4a4a4a
+L30 30-31 fg=#3c3c3c
+L30 32-33 fg=#626262
+L30 34-41 fg=#4a4a4a
+L30 42-43 fg=#3c3c3c
+L30 44-45 fg=#626262
+L30 46-50 fg=#4a4a4a
