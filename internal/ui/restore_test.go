@@ -565,3 +565,28 @@ func TestRestore_ReplaceFailsKeepsWhatWasTrashed(t *testing.T) {
 		t.Errorf("report = %+v, want %s trashed and the file elsewhere", r, there)
 	}
 }
+
+// A file that failed under its new name may not replace the file of the
+// same path the restore put back
+func TestRestore_NoReplaceOverRestored(t *testing.T) {
+	dir := t.TempDir()
+	tr := newRestoreTrash()
+	tr.during = func(name string) {
+		if _, err := os.Lstat(filepath.Join(dir, "a.txt")); err == nil {
+			writeFile(t, filepath.Join(dir, "a_1.txt"), "came")
+		}
+	}
+	m := restoreModel(t, tr, dir, "a.txt", "a.txt")
+	m = press(t, m, "space", "space", "enter", "enter")
+	tr.during = nil
+	if quitting(m) {
+		t.Fatal("the UI ended though the older was not restored")
+	}
+	m = press(t, m, "o")
+	if m.restore.items[1].kind == restoreReplace {
+		t.Fatal("o would replace the file the restore put back")
+	}
+	if got := readFile(t, filepath.Join(dir, "a.txt")); got != "from trash" {
+		t.Errorf("a.txt = %q", got)
+	}
+}

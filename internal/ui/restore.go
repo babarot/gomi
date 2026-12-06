@@ -219,6 +219,29 @@ func (r *restoreRound) taken(i int, dir, name string) bool {
 	return false
 }
 
+// canReplace reports whether the item at i may put what is at its
+// original path in the trash: something is there, and it is not a file
+// this restore put back or puts back
+func (r *restoreRound) canReplace(i int) bool {
+	it := r.items[i]
+	dst := it.file.OriginalPath
+	if _, err := os.Lstat(dst); err != nil {
+		return false
+	}
+	for j, o := range r.items {
+		if j == i {
+			continue
+		}
+		if o.done() && o.result.Dst == dst {
+			return false
+		}
+		if !o.done() && o.kind != restoreSkip && o.dst() == dst {
+			return false
+		}
+	}
+	return true
+}
+
 // suggest is the first free name for the item at i: its name with _1, _2
 // and so on before the extension
 func (r *restoreRound) suggest(i int) string {
@@ -310,6 +333,12 @@ func (m *Model) record(res RestoreResult) {
 // between two files
 func (m *Model) runRestore() tea.Cmd {
 	r := m.restore
+	for i := range r.items {
+		// what is there may have changed since o was pressed
+		if it := &r.items[i]; it.kind == restoreReplace && !it.done() && !r.canReplace(i) {
+			it.kind, it.name = restoreRename, r.suggest(i)
+		}
+	}
 	r.queue = r.toRun()
 	for _, it := range r.items {
 		if it.kind == restoreSkip && !it.done() {
@@ -510,7 +539,7 @@ func (m Model) updateRestore(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, k.Replace):
 		// only what is there now is put in the trash, never a file the
 		// restore has just put back
-		if it.done() || it.conflict != conflictThere {
+		if it.done() || it.conflict != conflictThere || !r.canReplace(r.cursor) {
 			break
 		}
 		it.kind, it.result = restoreReplace, nil
