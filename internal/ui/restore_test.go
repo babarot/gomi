@@ -590,3 +590,21 @@ func TestRestore_NoReplaceOverRestored(t *testing.T) {
 		t.Errorf("a.txt = %q", got)
 	}
 }
+
+// Replacing a directory may not take a file the restore put back in it
+func TestRestore_NoReplaceOverRestoredInside(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "d", "old.txt"), "there")
+	tr := newRestoreTrash()
+	m := restoreModel(t, tr, dir, "d/a.txt", "d")
+	m.files[1].IsDir = true
+	m.list.setFiles(m.files, now())
+	m = press(t, m, "space", "space", "enter")
+	if !m.paneShown() {
+		t.Fatal("the directory in the way did not open the pane")
+	}
+	m = press(t, m, "down", "o")
+	if m.restore.items[1].kind == restoreReplace {
+		t.Error("o would put the directory, and the file restored in it, in the trash")
+	}
+}

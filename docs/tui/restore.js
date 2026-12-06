@@ -67,6 +67,14 @@ function validate(r, it, name) {
   return '';
 }
 
+// canReplace reports whether it may put what is at its place in the
+// trash: not when that is, holds or is inside a file the restore puts back
+function canReplace(r, it) {
+  const at = it.f.dir + '/' + it.f.name;
+  const overlaps = b => at === b || b.startsWith(at + '/') || at.startsWith(b + '/');
+  return !r.items.some(o => o !== it && o.kind !== 'skip' && overlaps(o.f.dir + '/' + nameAs(o)));
+}
+
 const toRun = r => r.items.filter(it => it.kind !== 'skip');
 
 // key handles k while a restore is open. It returns what the terminal
@@ -100,7 +108,7 @@ export function key(m, k) {
     case 'k': case 'ArrowUp': r.cur = Math.max(0, r.cur - 1); break;
     case 'r': r.input = it.kind === 'rename' ? it.name : suggest(r, it); r.error = ''; r.phase = 'edit'; break;
     // only what is there now is put in the trash
-    case 'o': if (it.why === 'there') it.kind = 'replace'; break;
+    case 'o': if (it.why === 'there' && canReplace(r, it)) it.kind = 'replace'; break;
     case 's': if (it.kind === 'skip') it.kind = it.was; else { it.was = it.kind; it.kind = 'skip'; } break;
     case 'Enter': {
       const run = toRun(r);

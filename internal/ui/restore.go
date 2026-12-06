@@ -220,26 +220,34 @@ func (r *restoreRound) taken(i int, dir, name string) bool {
 }
 
 // canReplace reports whether the item at i may put what is at its
-// original path in the trash: something is there, and it is not a file
-// this restore put back or puts back
+// original path in the trash: not when that is, or holds, or is inside a
+// file this restore put back or puts back
 func (r *restoreRound) canReplace(i int) bool {
-	it := r.items[i]
-	dst := it.file.OriginalPath
-	if _, err := os.Lstat(dst); err != nil {
-		return false
-	}
+	dst := r.items[i].file.OriginalPath
 	for j, o := range r.items {
 		if j == i {
 			continue
 		}
-		if o.done() && o.result.Dst == dst {
-			return false
+		var other string
+		switch {
+		case o.done():
+			other = o.result.Dst
+		case o.kind != restoreSkip:
+			other = o.dst()
+		default:
+			continue
 		}
-		if !o.done() && o.kind != restoreSkip && o.dst() == dst {
+		if overlaps(dst, other) {
 			return false
 		}
 	}
 	return true
+}
+
+// overlaps reports whether a and b are one path, or one is inside the other
+func overlaps(a, b string) bool {
+	sep := string(filepath.Separator)
+	return a == b || strings.HasPrefix(b, a+sep) || strings.HasPrefix(a, b+sep)
 }
 
 // suggest is the first free name for the item at i: its name with _1, _2
