@@ -2,7 +2,7 @@ package ui
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,9 +52,8 @@ func newFile(f *trash.File, cfg config.UI) File {
 }
 
 // loadCmd reads the files with the Loader in the background, and returns
-// them all at once, newest first. The list is shown only when every file
-// is read, so that a file read late does not move the rows under the
-// cursor.
+// them all once every trash is read. The trashes it lists before are shown
+// as they come (takeBatches); the whole list then takes their place.
 func (m Model) loadCmd() tea.Cmd {
 	load, p, cfg := m.load, m.progress, m.config
 	return func() tea.Msg {
@@ -66,9 +65,7 @@ func (m Model) loadCmd() tea.Cmd {
 		for _, f := range files {
 			list = append(list, newFile(f, cfg))
 		}
-		sort.Slice(list, func(i, j int) bool {
-			return list[i].DeletedAt.After(list[j].DeletedAt)
-		})
+		slices.SortStableFunc(list, newerFirst)
 		return FileListLoadedMsg{files: list}
 	}
 }

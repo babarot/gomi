@@ -119,7 +119,9 @@ func Render(t trash.Trash, load Loader, opts RenderOptions) ([]RestoreResult, er
 	// Create and initialize the model
 	m := NewModel(t, nil, opts)
 	m.load = load
-	m.progress = &trash.Progress{}
+	// the files of each trash are shown as soon as it is read
+	m.batches = &batchQueue{}
+	m.progress = trash.NewProgress(m.batches.push)
 	m.loadStart = now()
 	m.state.SetView(Loading)
 	m.kittyGraphics = m.config.Preview.Image == imageKitty

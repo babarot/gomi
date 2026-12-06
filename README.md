@@ -83,7 +83,8 @@ This opens the trash under the prompt, using the rows below it (see `ui.height`)
   - `deleted:<7d`: how long ago it was deleted, in m, h, d, w, mo or y
 
   Two `size:` or `deleted:` terms make a range (`size:>1GB size:<10GB`). While typing, `tab` completes a key and goes round the values of `name:` and `from:` that the rest of the filter leaves, and the faint text after the cursor says what comes next.
-- `.` switches between the files deleted in the current directory and every file. The list starts with the files deleted here when there are any (see `ui.scope`).
+- The list shows as soon as part of the trash is read; a trash on another volume, such as one on a network share, is added once it is read, and the count line says that the rest is still read.
+- `.` switches between the files deleted in the current directory and every file. The list starts with the files deleted here when there are any (see `ui.scope`); while the rest of the trash is read, it follows the files read later until a key is pressed.
 - `v` goes to the next view:
   - `group`: the files under headings that follow the order `s` chooses: the day they were deleted (the files deleted by one command drawn together), the first letter of the name, the unit of the size, or the directory they were deleted from
   - `batches`: the files by the command that deleted them; `l` and `h` open and close a batch

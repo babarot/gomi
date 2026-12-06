@@ -170,6 +170,9 @@ func (m *Manager) ListWithProgress(p *Progress) ([]*File, error) {
 			} else {
 				files, err = s.List()
 			}
+			if _, ok := s.(batcher); !ok && err == nil {
+				p.Batch(files)
+			}
 			if err != nil {
 				ch <- result{err: fmt.Errorf("failed to list files from %s: %w",
 					s.Info().Trashes, err)}

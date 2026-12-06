@@ -180,7 +180,16 @@ func (s *Storage) ListWithProgress(p *trash.Progress) ([]*trash.File, error) {
 		if err == nil && c != nil {
 			caches = append(caches, c)
 		}
-		return files, err
+		if err != nil {
+			return nil, err
+		}
+		// each trash is filtered as it is listed and handed to p, so that
+		// what p is handed is what the listing returns; the caches look at
+		// what was given to the filter, so the directories it dropped for
+		// their size are saved too
+		files = s.filter(files)
+		p.Batch(files)
+		return files, nil
 	}
 
 	// List files from home trash
@@ -208,17 +217,18 @@ func (s *Storage) ListWithProgress(p *trash.Progress) ([]*trash.File, error) {
 		files = append(files, extFiles...)
 	}
 
-	// the caches look at what was given to the filter, so the directories
-	// it dropped for their size are saved too
-	filtered := s.filter(files)
 	for _, c := range caches {
 		c.save()
 	}
 	slog.Debug("xdg storage listed",
 		"files", len(files),
 		"took", time.Since(start))
-	return filtered, nil
+	return files, nil
 }
+
+// BatchesEachTrash says that ListWithProgress hands each trash to
+// Progress.Batch as it lists it
+func (s *Storage) BatchesEachTrash() {}
 
 func (s *Storage) Restore(file *trash.File, dst string) error {
 	if dst == "" {

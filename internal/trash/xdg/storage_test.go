@@ -1273,3 +1273,28 @@ func TestStorage_Put_CreatedExternalTrash(t *testing.T) {
 	}
 	assertContent(t, src, "a")
 }
+
+// Each trash is handed to the Progress as it is listed, as the listing
+// returns it
+func TestStorage_ListWithProgress_Batches(t *testing.T) {
+	s, _ := newTestStorage(t)
+	src := filepath.Join(t.TempDir(), "a.txt")
+	if err := os.WriteFile(src, []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(src); err != nil {
+		t.Fatal(err)
+	}
+	var batches [][]*trash.File
+	st, ok := s.(*Storage)
+	if !ok {
+		t.Fatalf("NewStorage returned %T", s)
+	}
+	files, err := st.ListWithProgress(trash.NewProgress(func(b []*trash.File) { batches = append(batches, b) }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batches) == 0 || len(batches[0]) != 1 || batches[0][0] != files[0] {
+		t.Errorf("batches = %v, want the home trash's file, as listed", batches)
+	}
+}
