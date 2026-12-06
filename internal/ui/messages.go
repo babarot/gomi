@@ -16,6 +16,8 @@ type FileListLoadedMsg struct {
 	files []File
 	// deleted are the files deleted before the list was reloaded
 	deleted []File
+	// tried is how many files the delete was asked for
+	tried int
 	// failed are the files that could not be deleted, and why
 	failed []deleteFailure
 }

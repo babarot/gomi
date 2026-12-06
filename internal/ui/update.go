@@ -232,13 +232,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// deleting files lists the rest from these
 		m.files = msg.files
 		m.list.setFiles(msg.files, now())
-		// a file that could not be deleted stays selected
+		// a file that is still in the trash stays selected
 		for _, f := range msg.deleted {
 			m.selection.Remove(f)
 		}
 		switch {
 		case len(msg.failed) > 0:
-			m.setError(deleteFailedText(len(msg.deleted), msg.failed))
+			m.setError(deleteFailedText(msg.tried, msg.failed))
 		case len(msg.deleted) > 0:
 			n := len(msg.deleted)
 			cmds = append(cmds, m.setStatus(fmt.Sprintf("Deleted %d %s permanently", n, plural(n, "file"))))
@@ -665,10 +665,9 @@ func (m *Model) setError(text string) {
 	m.status = ""
 }
 
-// deleteFailedText tells how many of the files could not be deleted, and
-// why the first could not
-func deleteFailedText(deleted int, failed []deleteFailure) string {
-	total := deleted + len(failed)
+// deleteFailedText tells how many of total files could not be deleted,
+// and why the first could not
+func deleteFailedText(total int, failed []deleteFailure) string {
 	f := failed[0]
 	name := f.file.Name
 	if f.file.IsDir {

@@ -193,12 +193,20 @@ func TestUpdate_FileListLoadedMsg(t *testing.T) {
 // until a key is pressed.
 func TestUpdate_DeletePartlyFails(t *testing.T) {
 	m := newTestModel()
-	denied := &fs.PathError{Op: "unlinkat", Path: "/trash/b.txt", Err: syscall.EACCES}
+	dir := t.TempDir()
+	path := func(name string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	denied := &fs.PathError{Op: "unlinkat", Path: "b.txt", Err: syscall.EACCES}
 	rec := &removeRecorder{fail: map[string]error{"b.txt": denied}}
 	m.trash = rec
-	f1 := File{File: &trash.File{Name: "a.txt", TrashPath: "/trash/a.txt"}}
-	f2 := File{File: &trash.File{Name: "b.txt", TrashPath: "/trash/b.txt"}}
-	f3 := File{File: &trash.File{Name: "c.txt", TrashPath: "/trash/c.txt"}}
+	f1 := File{File: &trash.File{Name: "a.txt", TrashPath: path("a.txt")}}
+	f2 := File{File: &trash.File{Name: "b.txt", TrashPath: path("b.txt")}}
+	f3 := File{File: &trash.File{Name: "c.txt", TrashPath: path("c.txt")}}
 	m.files = []File{f1, f2, f3}
 	m.list.setFiles(m.files, now())
 	m.selection.Add(f1)
@@ -246,20 +254,47 @@ func TestUpdate_DeletePartlyFails(t *testing.T) {
 	}
 }
 
+// A storage that fails after the file is gone, as the legacy one does when
+// it cannot save its history, still has the file dropped from the list and
+// the selection; the error is told all the same.
+func TestUpdate_DeleteFailsAfterTheFileIsGone(t *testing.T) {
+	m := newTestModel()
+	m.trash = &removeRecorder{fail: map[string]error{"gone.txt": errors.New("failed to save history")}}
+	f := File{File: &trash.File{Name: "gone.txt", TrashPath: filepath.Join(t.TempDir(), "gone.txt")}}
+	m.files = []File{f}
+	m.list.setFiles(m.files, now())
+	m.selection.Add(f)
+	m.state.SetView(ListView)
+
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 'D', Text: "D"})
+	m = asModel(t, updated)
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	m = asModel(t, updated)
+	updated, _ = m.Update(cmd())
+	m = asModel(t, updated)
+
+	if len(m.list.files) != 0 || len(m.selection.items) != 0 {
+		t.Errorf("list = %v, selection = %v, want both empty", m.list.files, m.selection.items)
+	}
+	if want := "could not delete 1 of 1 file: gone.txt (failed to save history)"; m.statusErr != want {
+		t.Errorf("status = %q, want %q", m.statusErr, want)
+	}
+}
+
 func TestDeleteFailedText(t *testing.T) {
 	denied := &fs.PathError{Op: "unlinkat", Path: "/trash/build", Err: syscall.EACCES}
 	dir := File{File: &trash.File{Name: "build", IsDir: true}}
 	other := File{File: &trash.File{Name: "x"}}
 	tests := []struct {
-		deleted int
-		failed  []deleteFailure
-		want    string
+		total  int
+		failed []deleteFailure
+		want   string
 	}{
-		{0, []deleteFailure{{dir, denied}}, "could not delete 1 of 1 file: build/ (permission denied)"},
-		{1, []deleteFailure{{dir, denied}, {other, errors.New("busy")}}, "could not delete 2 of 3 files: build/ (permission denied) and 1 more"},
+		{1, []deleteFailure{{dir, denied}}, "could not delete 1 of 1 file: build/ (permission denied)"},
+		{3, []deleteFailure{{dir, denied}, {other, errors.New("busy")}}, "could not delete 2 of 3 files: build/ (permission denied) and 1 more"},
 	}
 	for _, tt := range tests {
-		if got := deleteFailedText(tt.deleted, tt.failed); got != tt.want {
+		if got := deleteFailedText(tt.total, tt.failed); got != tt.want {
 			t.Errorf("got %q, want %q", got, tt.want)
 		}
 	}
