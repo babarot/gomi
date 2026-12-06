@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.14.1](https://github.com/babarot/gomi/compare/v1.14.0...v1.14.1) - 2026-12-06
+### Bug fixes
+- Keep the TUI open when a permanent delete partly fails by @babarot in https://github.com/babarot/gomi/pull/225
+### Improvements
+- Ask about restoring in the TUI instead of after it by @babarot in https://github.com/babarot/gomi/pull/227
+- Stop looking at every file again when opening the browser by @babarot in https://github.com/babarot/gomi/pull/228
+- Show the list as soon as part of the trash is read by @babarot in https://github.com/babarot/gomi/pull/229
+
 ## [v1.14.0](https://github.com/babarot/gomi/compare/v1.13.0...v1.14.0) - 2026-12-03
 ### New Features
 - Add Tokyo Night themes by @babarot in https://github.com/babarot/gomi/pull/218
