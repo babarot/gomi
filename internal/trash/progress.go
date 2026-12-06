@@ -6,9 +6,29 @@ import "sync/atomic"
 // the listing has found, and how many of them are read. Storages count
 // into it while they list, from several goroutines; a UI reads it to show
 // how far the listing has got. A nil Progress counts nothing.
+//
+// A Progress made with NewProgress is also handed the files of each trash
+// as soon as that trash is listed, before the listing returns, so that a
+// UI can show them while the other trashes are read.
 type Progress struct {
-	total atomic.Int64
-	read  atomic.Int64
+	total   atomic.Int64
+	read    atomic.Int64
+	onBatch func([]*File)
+}
+
+// NewProgress is a Progress that hands onBatch the files of each trash as
+// it is listed. onBatch is called from the storages' goroutines, at the
+// same time for different storages, and must not keep them waiting; the
+// files it is handed are those the listing returns, not changed after.
+func NewProgress(onBatch func([]*File)) *Progress {
+	return &Progress{onBatch: onBatch}
+}
+
+// Batch hands the files of a trash just listed to the Progress's onBatch
+func (p *Progress) Batch(files []*File) {
+	if p != nil && p.onBatch != nil && len(files) > 0 {
+		p.onBatch(files)
+	}
 }
 
 // AddTotal adds n items found to list
@@ -36,4 +56,10 @@ func (p *Progress) Counts() (read, total int) {
 // progressLister is a Storage that counts its listing into a Progress
 type progressLister interface {
 	ListWithProgress(p *Progress) ([]*File, error)
+}
+
+// batcher is a Storage that hands each of its trashes to Progress.Batch
+// as it lists it; the Manager hands the whole list of another storage
+type batcher interface {
+	BatchesEachTrash()
 }

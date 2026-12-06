@@ -117,6 +117,17 @@ type Model struct {
 	// Error state if any
 	err error
 
+	// batches are the trashes the load has listed, for the list to show
+	// before the load returns; readingRest is set while the list is shown
+	// and the rest is read. gone are the files restored or deleted since
+	// the UI started, by trash path, which a list read before still has.
+	// scopeFixed is set once the scope no longer follows what is read: a
+	// key was pressed, or every trash is read.
+	batches     *batchQueue
+	readingRest bool
+	gone        map[string]bool
+	scopeFixed  bool
+
 	// load reads the files when the UI starts, counting into progress, and
 	// loadStart is when it started; loadErr is the error it returned. A
 	// model made with the files has no load.

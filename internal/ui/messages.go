@@ -10,16 +10,17 @@ func newShowDetailMsg(file File) ShowDetailMsg {
 	return ShowDetailMsg{file: file}
 }
 
-// FileListLoadedMsg carries the file list, loaded at start or reloaded
-// after files are deleted
+// FileListLoadedMsg carries the whole file list, once every trash is read
 type FileListLoadedMsg struct {
 	files []File
-	// deleted are the files deleted before the list was reloaded
+}
+
+// deleteFinishedMsg says which files a permanent delete removed from the
+// trash, of the tried, and which it could not delete
+type deleteFinishedMsg struct {
 	deleted []File
-	// tried is how many files the delete was asked for
-	tried int
-	// failed are the files that could not be deleted, and why
-	failed []deleteFailure
+	tried   int
+	failed  []deleteFailure
 }
 
 // deleteFailure is a file that could not be deleted, and why

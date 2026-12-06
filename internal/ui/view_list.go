@@ -115,6 +115,10 @@ func (m Model) sidePane(l layout) string {
 
 func (m Model) emptyText() string {
 	switch {
+	case m.readingRest && m.list.filter.Value() != "":
+		return fmt.Sprintf("No files match %q so far; still reading the trash", m.list.filter.Value())
+	case m.readingRest:
+		return "Nothing so far; still reading the trash"
 	case m.list.filter.Value() != "":
 		return fmt.Sprintf("No files match %q", m.list.filter.Value())
 	case m.list.scoped:
@@ -613,6 +617,15 @@ func (m Model) countLine(rows []row, n int) string {
 	}
 	if below > 0 {
 		s += fmt.Sprintf(" · ↓ %d more", below)
+	}
+	if m.readingRest {
+		// the trashes read late are still to come
+		frame := spinnerFrames[int(now().Sub(m.loadStart)/loadingTick)%len(spinnerFrames)]
+		read, total := m.progress.Counts()
+		s += "   " + frame + " reading the trash"
+		if total > 0 {
+			s += fmt.Sprintf(" %d / %d", read, total)
+		}
 	}
 	if m.hasMarks(files) {
 		s += "   ! a file has its name now   + its folder is gone"

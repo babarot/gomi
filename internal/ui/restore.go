@@ -402,6 +402,7 @@ func (m *Model) restored(msg restoredMsg) tea.Cmd {
 	switch {
 	case res.Restored():
 		m.selection.Remove(it.file)
+		m.markGone(it.file.TrashPath)
 	case res.Trashed != "":
 		// what was there is in the trash, so the place is free now
 		it.kind, it.conflict = restoreBack, conflictNone

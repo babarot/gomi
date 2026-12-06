@@ -132,3 +132,17 @@ func (m *mockStorage) Info() *StorageInfo {
 		Trashes:   m.trashes,
 	}
 }
+
+// The Manager hands the list of a storage that does not hand each trash
+// itself to the Progress
+func TestManager_ListWithProgress_BatchesOtherStorages(t *testing.T) {
+	f := &File{Name: "a.txt", TrashPath: "/trash/a.txt"}
+	m := &Manager{storages: []Storage{&mockStorage{files: []*File{f}}}}
+	var got []*File
+	if _, err := m.ListWithProgress(NewProgress(func(b []*File) { got = append(got, b...) })); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != f {
+		t.Errorf("batched %v, want the storage's list", got)
+	}
+}

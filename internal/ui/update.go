@@ -28,6 +28,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		slog.Debug("Key pressed", "key", msg.String())
 		// an error stays on the status line until the next key
 		m.statusErr = ""
+		if m.state.current != Loading {
+			// the scope no longer follows the trashes read late
+			m.scopeFixed = true
+		}
 		if m.state.current == Loading {
 			// only quitting works until the list is read
 			switch msg.String() {
@@ -225,28 +229,52 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.followCursor(nil)
 
 	case loadTickMsg:
-		if m.state.current == Loading {
-			return m, loadTick()
+		if !m.stillReading() {
+			return m, nil
 		}
-		return m, nil
+		next, cmd := m.takeBatches()
+		return next, tea.Batch(cmd, keepReading())
 
 	case loadFailedMsg:
+		m.batches.close()
+		if m.readingRest {
+			// the list read so far stays
+			m.readingRest, m.scopeFixed = false, true
+			m.setError("could not read the whole trash: " + msg.err.Error())
+			return m, nil
+		}
 		// the UI ends with nothing drawn, and Render returns the error
 		m.loadErr = msg.err
 		m.state.SetView(Quitting)
 		return m, tea.Batch(m.waitAnswers(), m.quitWhenAnsweredCmd())
 
 	case FileListLoadedMsg:
+		// every trash is read
+		m.batches.close()
 		if m.state.current == Loading {
 			m.state.SetView(ListView)
 		}
-		// deleting files lists the rest from these
-		m.files = msg.files
-		m.list.setFiles(msg.files, now())
-		// a file that is still in the trash stays selected
+		m.readingRest = false
+		m.files = m.listRead(msg.files)
+		if !m.scopeFixed {
+			m.list.scopeSet = false
+			m.scopeFixed = true
+		}
+		m.list.setFiles(m.files, now())
+		cmds = append(cmds, m.queueSizes(m.list.files)...)
+		cmds = append(cmds, checkOriginsCmd(m.uncheckedOrigins(m.files)))
+		return m.followCursor(tea.Batch(cmds...))
+
+	case deleteFinishedMsg:
+		// the files deleted leave the list as it is now, which may have
+		// more files than when the delete started
 		for _, f := range msg.deleted {
+			m.markGone(f.TrashPath)
+			// a file that is still in the trash stays selected
 			m.selection.Remove(f)
 		}
+		m.files = slices.DeleteFunc(slices.Clone(m.files), func(f File) bool { return m.gone[f.TrashPath] })
+		m.list.setFiles(m.files, now())
 		switch {
 		case len(msg.failed) > 0:
 			m.setError(deleteFailedText(msg.tried, msg.failed))
@@ -254,8 +282,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			n := len(msg.deleted)
 			cmds = append(cmds, m.setStatus(fmt.Sprintf("Deleted %d %s permanently", n, plural(n, "file"))))
 		}
-		cmds = append(cmds, m.queueSizes(m.list.files)...)
-		cmds = append(cmds, checkOriginsCmd(m.uncheckedOrigins(msg.files)))
 		return m.followCursor(tea.Batch(cmds...))
 
 	case errorMsg:

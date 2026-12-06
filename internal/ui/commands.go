@@ -5,11 +5,9 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
-	"slices"
 	"sort"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/samber/lo"
 )
 
 // loadFileListCmd creates a command to load the initial file list
@@ -35,7 +33,6 @@ func loadFileListCmd(files []File) tea.Cmd {
 // left in the trash, not by the errors: a storage can fail after the file
 // is gone, as the legacy one does when it cannot save its history.
 func deletePermanentlyCmd(m *Model, files ...File) tea.Cmd {
-	shown := m.files
 	return func() tea.Msg {
 		var deleted []File
 		var failed []deleteFailure
@@ -50,10 +47,7 @@ func deletePermanentlyCmd(m *Model, files ...File) tea.Cmd {
 				deleted = append(deleted, file)
 			}
 		}
-		rest := lo.Reject(shown, func(f File, _ int) bool {
-			return slices.Contains(deleted, f)
-		})
-		return FileListLoadedMsg{files: rest, deleted: deleted, tried: len(files), failed: failed}
+		return deleteFinishedMsg{deleted: deleted, tried: len(files), failed: failed}
 	}
 }
 
