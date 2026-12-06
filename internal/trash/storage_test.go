@@ -46,32 +46,6 @@ func TestFile_Getters(t *testing.T) {
 	}
 }
 
-func TestFile_Exists(t *testing.T) {
-	tmpDir := t.TempDir()
-	existing := filepath.Join(tmpDir, "exists.txt")
-	if err := os.WriteFile(existing, []byte("hello"), 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	tests := []struct {
-		name      string
-		trashPath string
-		want      bool
-	}{
-		{"exists", existing, true},
-		{"not exists", filepath.Join(tmpDir, "nope.txt"), false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			f := &File{TrashPath: tt.trashPath}
-			if got := f.Exists(); got != tt.want {
-				t.Errorf("Exists() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
 func TestFile_RequiresAdmin(t *testing.T) {
 	tmpDir := t.TempDir()
 

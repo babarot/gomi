@@ -175,10 +175,13 @@ func (s *Storage) List() ([]*trash.File, error) {
 		Exclude: s.config.History.Exclude,
 	})
 
-	// Get additional file info, only for the files the filter kept
+	// Get additional file info, only for the files the filter kept. Lstat,
+	// so that a trashed symlink is listed as one, whether or not its target
+	// exists, as the XDG trash lists it.
 	for _, file := range files {
-		info, err := os.Stat(file.TrashPath)
+		info, err := os.Lstat(file.TrashPath)
 		if err != nil {
+			file.Missing = true
 			continue
 		}
 		file.IsDir = info.IsDir()

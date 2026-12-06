@@ -26,7 +26,6 @@ func loadFileListCmd(files []File) tea.Cmd {
 			return files[i].DeletedAt.After(files[j].DeletedAt)
 		})
 
-		// existence already checked by cli.filterFiles
 		return FileListLoadedMsg{files: files}
 	}
 }

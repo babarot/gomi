@@ -95,6 +95,13 @@ type File struct {
 	// IsDir indicates if this is a directory
 	IsDir bool
 
+	// Missing is set when the storage could not find the file at TrashPath
+	// as it listed it: it is gone, or could not be looked at. The legacy
+	// storage lists such entries of its history, so that pruning by age
+	// still removes them; the browser leaves them out. It is what was seen
+	// then: a file not Missing may be gone since.
+	Missing bool
+
 	// FileMode is the original mode of the file
 	FileMode fs.FileMode
 
@@ -142,13 +149,6 @@ func (f *File) MeasuredSize() (size int64, ok bool, err error) {
 	}
 	f.FilterSize, f.FilterSizeKnown = n, true
 	return n, true, nil
-}
-
-// Exists checks if the file still exists in the trash
-func (f *File) Exists() bool {
-	_, err := os.Stat(f.TrashPath)
-	exists := err == nil
-	return exists
 }
 
 // RequiresAdmin returns true if administrator privileges are required
