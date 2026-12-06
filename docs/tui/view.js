@@ -9,8 +9,14 @@ import { rowLine, headerLine, filterLine, countLine, helpLine, emptyText, sortLi
 import { pane, foldPane } from './view_detail.js';
 import { layout } from './layout.js';
 import { helpBox } from './overlay.js';
+import { confirmLine, paneLines, inRestore } from './restore.js';
 
-const statusLine = (m, W) => (m.overlay === 'sort' ? sortLine(m, W) : m.status ? [['  ' + m.status, fg(env.P.Selected)]] : []);
+const statusLine = (m, W) => (m.restore ? confirmLine(m, W) : m.overlay === 'sort' ? sortLine(m, W) : m.status ? [['  ' + m.status, fg(env.P.Selected)]] : []);
+
+// dim draws a line again in the dimmed color, for what a restore does not
+// ask about (dimmed)
+const dim = (m, l) => (m.restore ? l.map(([t, st]) => [t, st.r ? st : fg(env.P.DimmedDescription)]) : l);
+const rowIn = (m, r) => (r.kind === 'file' ? inRestore(m, r.file) : (r.files || []).some(f => inRestore(m, f)));
 
 // view draws the TUI into a grid
 export function view(m, W, H) {
@@ -27,23 +33,27 @@ export function view(m, W, H) {
 }
 
 function listView(m, W, H) {
-  const out = [headerLine(m, W)];
-  if (m.filtering || m.filter !== '') out.push(filterLine(m));
+  const out = [dim(m, headerLine(m, W))];
+  if (m.filtering || m.filter !== '') out.push(dim(m, filterLine(m)));
   const l = layout(m, W, H), n = l.rows, rs = rows(m);
   fixCursor(m, rs);
   scroll(m, rs, n);
   const shown = [];
   for (let i = 0; i < n; i++) {
     const j = m.top + i;
-    shown.push(j < rs.length ? rowLine(m, rs[j], j === m.cursor, l.listW) : []);
+    if (j >= rs.length) { shown.push([]); continue; }
+    const line = rowLine(m, rs[j], j === m.cursor, l.listW);
+    shown.push(m.restore && (m.restore.pane || !rowIn(m, rs[j])) ? dim(m, line) : line);
   }
-  if (!rs.length) shown[0] = [['  ' + emptyText(m), fg(env.P.Description)]];
+  if (!rs.length && n > 0) shown[0] = [['  ' + emptyText(m), fg(env.P.Description)]];
   if (l.side === 'right') {
     const r = rs[m.cursor];
     const p = !r ? [] : r.kind === 'fold' ? foldPane(m, r, l.paneW, l.paneH) : pane(m, r.file, l.paneW, l.paneH);
-    shown.forEach((s, i) => { shown[i] = [...s, [spaces(l.listW - width(s)), {}], [' ', {}], ...(p[i] || [])]; });
+    shown.forEach((s, i) => { shown[i] = [...s, [spaces(l.listW - width(s)), {}], [' ', {}], ...dim(m, p[i] || [])]; });
   }
-  out.push(...shown, countLine(m, rs, n, W), statusLine(m, W), helpLine(m, W));
+  out.push(...shown, dim(m, countLine(m, rs, n, W)));
+  if (m.restore && m.restore.pane) out.push(...paneLines(m, W, H));
+  else out.push(statusLine(m, W), dim(m, helpLine(m, W)));
   return out;
 }
 

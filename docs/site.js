@@ -48,7 +48,7 @@ const KEYS = ['Enter', 'Escape', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft
 screen.addEventListener('keydown', e => {
   if (e.metaKey || e.altKey) return;
   let k = e.key;
-  if (e.ctrlKey) { if (k === 'c' || k === 'a') k = 'ctrl+' + k; else return; }
+  if (e.ctrlKey) { if (k === 'c' || k === 'a' || k === 'u') k = 'ctrl+' + k; else return; }
   else if (k === 'Tab' && e.shiftKey) k = 'BackTab';
   else if (!(k.length === 1 || KEYS.includes(k))) return;
   e.preventDefault();
@@ -107,8 +107,8 @@ can.addEventListener('click', () => {
   if (!term.files.length) { say("I'm empty. Nothing to give back."); return; }
   const mode = term.restoreNewest();
   draw();
-  if (mode === 'ask') {
-    say('Its name is taken there. Give it a new one below.');
+  if (mode === 'pane') {
+    say('Its name is taken there. Choose what to do below.');
     $('inside').scrollIntoView({ behavior: 'smooth', block: 'start' });
     setTimeout(() => screen.focus({ preventScroll: true }), 400);
   }

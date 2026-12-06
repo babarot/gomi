@@ -4,6 +4,7 @@
 import { VIEWS, SORTS, rows, keyOf, fixCursor, find, currentRow, currentFile, setView, move, moveFile, foldOf, select, complete, selectBand, selectAll } from './list.js';
 import { env } from './env.js';
 import { layout } from './layout.js';
+import { key as restoreKey } from './restore.js';
 
 // chosen is what enter restores: the selected files, or the row's
 const chosen = (m, r) => (m.sel.size ? m.files.filter(f => m.sel.has(f.id)) : !r ? [] : r.kind === 'fold' ? r.files : [r.file]);
@@ -12,6 +13,7 @@ const chosen = (m, r) => (m.sel.size ? m.files.filter(f => m.sel.has(f.id)) : !r
 // TUI W by H. No key opens the detail view for now (openDetail does).
 export function update(m, k, W, H) {
   m.status = '';
+  if (m.restore) return restoreKey(m, k);
   if (m.overlay === 'help') { if (['?', 'Escape', 'q'].includes(k)) m.overlay = null; return null; }
   if (m.overlay === 'sort') return sortKey(m, k);
   if (k === 'ctrl+c') return { quit: 'bye!' };
