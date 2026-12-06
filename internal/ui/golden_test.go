@@ -3,11 +3,13 @@ package ui
 import (
 	"flag"
 	"image/color"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -288,6 +290,18 @@ func mainModel(files []*trash.File, opts func(o *RenderOptions)) tea.Model {
 
 func withDelete(o *RenderOptions) { o.DeleteEnabled = true }
 
+// failingDelete is the UI with permanent deletion on, whose trash cannot
+// remove the notes directory
+func failingDelete(t *testing.T, files []*trash.File) tea.Model {
+	m, ok := mainModel(files, withDelete).(Model)
+	if !ok {
+		t.Fatal("the main model is not a Model")
+	}
+	denied := &fs.PathError{Op: "unlinkat", Path: "notes", Err: syscall.EACCES}
+	m.trash = &removeRecorder{fail: map[string]error{"notes": denied}}
+	return m
+}
+
 // withStyle sets every color of ui.style: to a value of its own when custom,
 // or to none, as for colors left out of a config file.
 func withStyle(custom bool) func(o *RenderOptions) {
@@ -427,6 +441,10 @@ var goldenCases = []goldenCase{
 	{name: "confirm-narrow", width: 50, opts: withDelete, keys: []string{
 		"down", "down", "down", "down", "down", "down", "D",
 	}},
+	// a permanent delete that partly fails keeps the UI open
+	{name: "delete-failed", keys: []string{"space", "space", "space", "D", "y"}, model: failingDelete},
+	{name: "delete-failed-key", keys: []string{"space", "space", "space", "D", "y", "j"}, model: failingDelete},
+	{name: "delete-failed-narrow", width: 50, keys: []string{"space", "space", "space", "D", "y"}, model: failingDelete},
 	{name: "confirm-preview-right", width: 120, opts: func(o *RenderOptions) {
 		o.DeleteEnabled = true
 		o.Config.Preview.Position = "right"

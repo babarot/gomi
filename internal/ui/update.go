@@ -1,8 +1,10 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"image"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"slices"
@@ -24,6 +26,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		slog.Debug("Key pressed", "key", msg.String())
+		// an error stays on the status line until the next key
+		m.statusErr = ""
 		if m.state.current == Loading {
 			// only quitting works until the list is read
 			switch msg.String() {
@@ -222,19 +226,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(m.waitAnswers(), m.quitWhenAnsweredCmd())
 
 	case FileListLoadedMsg:
-		if msg.err != nil {
-			m.err = msg.err
-			return m, tea.Quit
-		}
 		if m.state.current == Loading {
-			// the files the UI started without; deleting files lists the
-			// rest from them
 			m.state.SetView(ListView)
-			m.files = msg.files
 		}
+		// deleting files lists the rest from these
+		m.files = msg.files
 		m.list.setFiles(msg.files, now())
-		if msg.deleted > 0 {
-			cmds = append(cmds, m.setStatus(fmt.Sprintf("Deleted %d %s permanently", msg.deleted, plural(msg.deleted, "file"))))
+		// a file that is still in the trash stays selected
+		for _, f := range msg.deleted {
+			m.selection.Remove(f)
+		}
+		switch {
+		case len(msg.failed) > 0:
+			m.setError(deleteFailedText(msg.tried, msg.failed))
+		case len(msg.deleted) > 0:
+			n := len(msg.deleted)
+			cmds = append(cmds, m.setStatus(fmt.Sprintf("Deleted %d %s permanently", n, plural(n, "file"))))
 		}
 		cmds = append(cmds, m.queueSizes(m.list.files)...)
 		cmds = append(cmds, checkOriginsCmd(m.uncheckedOrigins(msg.files)))
@@ -590,13 +597,10 @@ func (m *Model) closeConfirm() {
 	m.list.pinned = nil
 }
 
-// deleteConfirmed deletes the files the confirmation was opened for and
-// drops them from the selection.
+// deleteConfirmed deletes the files the confirmation was opened for; the
+// ones deleted are dropped from the selection once they are gone
 func (m *Model) deleteConfirmed() tea.Cmd {
 	files := m.state.confirmation.files
-	for _, file := range files {
-		m.selection.Remove(file)
-	}
 	if len(files) == 0 {
 		return nil
 	}
@@ -653,6 +657,37 @@ var statusFor = 3 * time.Second
 
 // statusClearMsg clears the status line, when no newer status came
 type statusClearMsg struct{ seq int }
+
+// setError shows text on the status line as an error until a key is
+// pressed, so that it is not gone before it is read
+func (m *Model) setError(text string) {
+	m.statusErr = text
+	m.status = ""
+}
+
+// deleteFailedText tells how many of total files could not be deleted,
+// and why the first could not
+func deleteFailedText(total int, failed []deleteFailure) string {
+	f := failed[0]
+	name := f.file.Name
+	if f.file.IsDir {
+		name += "/"
+	}
+	s := fmt.Sprintf("could not delete %d of %d %s: %s (%s)", len(failed), total, plural(total, "file"), name, failureReason(f.err))
+	if len(failed) > 1 {
+		s += fmt.Sprintf(" and %d more", len(failed)-1)
+	}
+	return s
+}
+
+// failureReason is why an operation on a file failed, without the path the
+// line already names: the error of the system call when there is one
+func failureReason(err error) string {
+	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+		return pathErr.Err.Error()
+	}
+	return err.Error()
+}
 
 // setStatus shows text on the status line for a while
 func (m *Model) setStatus(text string) tea.Cmd {

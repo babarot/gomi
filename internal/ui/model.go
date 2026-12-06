@@ -103,6 +103,9 @@ type Model struct {
 	home string
 	// status tells what was just done, such as deleting files
 	status string
+	// statusErr tells what could not be done; it stays until a key is
+	// pressed
+	statusErr string
 
 	// Error state if any
 	err error
