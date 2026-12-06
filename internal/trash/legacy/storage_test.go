@@ -709,3 +709,60 @@ func TestStorage_Put_SourceRemainsIsKeptInHistory(t *testing.T) {
 	assertContent(t, filepath.Join(files[0].TrashPath, "a.txt"), "a")
 	assertContent(t, filepath.Join(files[0].TrashPath, "sub", "b.txt"), "b")
 }
+
+// List marks an entry of the history whose file is gone Missing, keeping it
+// for pruning by age, and lists a trashed symlink whose target is gone as
+// the symlink
+func TestStorage_List_Missing(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
+	dir := t.TempDir()
+	s := reopen(t, dir)
+	src := t.TempDir()
+	link := filepath.Join(src, "result")
+	if err := os.Symlink(filepath.Join(src, "nowhere"), link); err != nil {
+		t.Fatal(err)
+	}
+	gone := filepath.Join(src, "gone.txt")
+	if err := os.WriteFile(gone, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(gone); err != nil {
+		t.Fatal(err)
+	}
+	files, err := s.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if f.Name == "gone.txt" {
+			if err := os.Remove(f.TrashPath); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	files, err = reopen(t, dir).List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 2 {
+		t.Fatalf("List() = %d files, want both entries", len(files))
+	}
+	for _, f := range files {
+		switch f.Name {
+		case "gone.txt":
+			if !f.Missing {
+				t.Error("the entry whose file is gone is not Missing")
+			}
+		case "result":
+			if f.Missing || f.FileMode&os.ModeSymlink == 0 {
+				t.Errorf("the symlink: Missing %v, mode %v", f.Missing, f.FileMode)
+			}
+		}
+	}
+}

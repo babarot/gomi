@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 
 	"github.com/babarot/gomi/internal/state"
 	"github.com/babarot/gomi/internal/trash"
@@ -116,32 +117,14 @@ func (c *CLI) loadFiles(p *trash.Progress) ([]*trash.File, error) {
 		return nil, errTrashEmpty
 	}
 
-	// Filter files based on configuration
-	filtered := c.filterFiles(files)
-	if len(filtered) == 0 {
+	// the storages looked at each file as they listed it; a file they
+	// could not find is left out, with no second look, which over a
+	// network share took longer than the listing
+	shown := slices.DeleteFunc(files, func(f *trash.File) bool { return f.Missing })
+	if len(shown) == 0 {
 		return nil, errNothingToShow
 	}
-	return filtered, nil
-}
-
-// filterFiles applies configured filters to the list of files
-func (c *CLI) filterFiles(files []*trash.File) []*trash.File {
-	var filtered []*trash.File
-
-	for _, file := range files {
-		// Skip files that don't exist anymore
-		if !file.Exists() {
-			slog.Debug("skipping non-existent file", "path", file.TrashPath)
-			continue
-		}
-
-		// TODO: Add filters here based on configuration
-		// For example: time-based filters, name patterns, etc.
-
-		filtered = append(filtered, file)
-	}
-
-	return filtered
+	return shown, nil
 }
 
 // printVerbose logs the message if verbose is true

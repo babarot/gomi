@@ -527,7 +527,7 @@ func TestRestore_BeforeTheBrowser(t *testing.T) {
 	})
 	t.Run("all data files gone", func(t *testing.T) {
 		tr := newDiskTrash(t)
-		tr.files = []*trash.File{{Name: "gone", TrashPath: filepath.Join(tr.dir, "gone")}}
+		tr.files = []*trash.File{{Name: "gone", TrashPath: filepath.Join(tr.dir, "gone"), Missing: true}}
 		cli := &CLI{config: config.NewDefaultConfig(), trash: tr}
 		var err error
 		out := captureStdout(t, func() { err = cli.Restore() })

@@ -565,28 +565,30 @@ func TestOrphanedFile_Getters(t *testing.T) {
 	_ = o.GetDeletedAt()
 }
 
-func TestFilterFiles(t *testing.T) {
+// The browser leaves out what the storages could not find as they listed
+// it, and looks at nothing again: a trashed symlink whose target is gone
+// stays
+func TestLoadFiles_LeavesOutMissing(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
 	dir := t.TempDir()
-
-	// Create a real file to represent an existing trash entry
-	existingFile := filepath.Join(dir, "exists.txt")
-	if err := os.WriteFile(existingFile, []byte("hi"), 0644); err != nil {
+	link := filepath.Join(dir, "result")
+	if err := os.Symlink(filepath.Join(dir, "gone"), link); err != nil {
 		t.Fatal(err)
 	}
-
-	cli := &CLI{config: config.NewDefaultConfig()}
-
-	files := []*trash.File{
-		{Name: "exists.txt", TrashPath: existingFile},
-		{Name: "gone.txt", TrashPath: "/nonexistent/gone.txt"},
+	tr := newDiskTrash(t)
+	tr.files = []*trash.File{
+		{Name: "result", TrashPath: link},
+		{Name: "gone.txt", TrashPath: filepath.Join(dir, "gone.txt"), Missing: true},
 	}
-
-	filtered := cli.filterFiles(files)
-	if len(filtered) != 1 {
-		t.Fatalf("filterFiles() returned %d files, want 1", len(filtered))
+	cli := &CLI{config: config.NewDefaultConfig(), trash: tr}
+	files, err := cli.loadFiles(nil)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if filtered[0].Name != "exists.txt" {
-		t.Errorf("Name = %q, want %q", filtered[0].Name, "exists.txt")
+	if len(files) != 1 || files[0].Name != "result" {
+		t.Errorf("loadFiles() = %v, want only the symlink", files)
 	}
 }
 
