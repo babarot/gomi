@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,7 @@ func newReadingModel(t *testing.T) Model {
 func deleted(dir, name string, ago time.Duration) *trash.File {
 	return &trash.File{
 		Name:         name,
-		OriginalPath: dir + "/" + name,
+		OriginalPath: filepath.Join(dir, name),
 		TrashPath:    "/trash/" + name,
 		DeletedAt:    time.Now().Add(-ago),
 	}
@@ -135,14 +136,16 @@ func TestReading_DeleteKeepsWhatCameMeanwhile(t *testing.T) {
 func TestReading_ScopeFollowsUntilAKey(t *testing.T) {
 	for _, pressed := range []bool{false, true} {
 		m := newReadingModel(t)
-		m.list.cwd = "/mnt/work"
+		// written with the separator of the OS, as where gomi started is
+		work := filepath.Join(string(filepath.Separator)+"mnt", "work")
+		m.list.cwd = work
 		m.list.startScope = "auto"
 		m.progress.Batch([]*trash.File{deleted("/home", "a.txt", time.Hour)})
 		m = tick(t, m)
 		if pressed {
 			m = press(t, m, "down")
 		}
-		m.progress.Batch([]*trash.File{deleted("/mnt/work", "b.txt", 2*time.Hour)})
+		m.progress.Batch([]*trash.File{deleted(work, "b.txt", 2*time.Hour)})
 		m = tick(t, m)
 		if m.list.scoped == pressed {
 			t.Errorf("key pressed %v: scoped %v", pressed, m.list.scoped)
