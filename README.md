@@ -139,7 +139,7 @@ github:
   repo: gomi
   release:
     name: gomi
-    tag: v1.14.1
+    tag: v1.14.2
   command:
     link:
     - from: gomi
