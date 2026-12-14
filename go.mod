@@ -1,6 +1,6 @@
 module github.com/babarot/gomi
 
-go 1.26.11
+go 1.26.12
 
 require (
 	al.essio.dev/pkg/shellescape v1.5.1
