@@ -7,3 +7,4 @@
 	changelog = true
 	majorLabels = kind/breaking-change
 	minorLabels = kind/feature,kind/deprecation
+	release = draft

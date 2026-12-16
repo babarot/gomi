@@ -56,6 +56,12 @@ changelog:
 release:
   prerelease: auto
   draft: false
+  # tagpr creates the release as a draft (release = draft in .tagpr).
+  # GoReleaser uploads the assets to that draft and then publishes it,
+  # since no asset can be added to a published immutable release
+  use_existing_draft: true
+  # A re-run after a failure partway through uploads to the same draft again
+  replace_existing_artifacts: true
   footer: >-
     ### Installation
 
