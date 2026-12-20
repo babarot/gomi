@@ -34,13 +34,26 @@ jobs:
       # A merge that landed while the tests ran, a release pull request among
       # them, is not in this commit. tagpr on it would open the release pull
       # request again for a version already released. The run for the newer
-      # main, which waits for this one, runs tagpr after its own tests pass
+      # main, which waits for this one, runs tagpr after its own tests pass.
+      # The merge of a release pull request is the exception: tagpr tags only
+      # the commit that merged it, so the newer run cannot release it and
+      # would open the release pull request again instead
       - name: Check that main has not moved on
         id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -o pipefail
           main=$(git ls-remote origin refs/heads/main | cut -f1)
           if [ "$main" = "$GITHUB_SHA" ]; then
+            echo "latest=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          release=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.merge_commit_sha == env.GITHUB_SHA) | select(any(.labels[]; .name == "tagpr"))] | length')
+          if [ "$release" -gt 0 ]; then
+            echo "::notice::main is at $main, but $GITHUB_SHA merged a release pull request; running tagpr to release it"
             echo "latest=true" >>"$GITHUB_OUTPUT"
           else
             echo "::notice::main is at $main, not $GITHUB_SHA; leaving tagpr to the newer run"
