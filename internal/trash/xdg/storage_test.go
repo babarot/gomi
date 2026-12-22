@@ -798,6 +798,20 @@ func TestSelectTrashLocation(t *testing.T) {
 		}
 	})
 
+	t.Run("broken symlink goes to home trash", func(t *testing.T) {
+		link := filepath.Join(filepath.Dir(src), "broken")
+		if err := os.Symlink("nonexistent", link); err != nil {
+			t.Fatal(err)
+		}
+		loc, err := s.selectTrashLocation(link)
+		if err != nil {
+			t.Fatalf("selectTrashLocation() error = %v", err)
+		}
+		if loc != home {
+			t.Errorf("got %s, want home trash %s", loc.root, home.root)
+		}
+	})
+
 	// a home trash that cannot be compared stands for one on another device
 	unreachable := &trashLocation{root: filepath.Join(t.TempDir(), "missing"), isHome: true}
 	ext := &trashLocation{root: t.TempDir(), mountRoot: "/"}

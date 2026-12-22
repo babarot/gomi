@@ -461,6 +461,16 @@ func (s *Storage) listLocation(loc *trashLocation, cache *sizeCache, p *trash.Pr
 	return files, nil
 }
 
+// resolveParent resolves the symlinks in the parent of path, and leaves path
+// itself as it is even when it is a symlink
+func resolveParent(path string) (string, error) {
+	dir, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, filepath.Base(path)), nil
+}
+
 func (s *Storage) selectTrashLocation(path string) (*trashLocation, error) {
 	// Check if file is on the same device as home trash
 	sameDevice, err := isOnSameDevice(path, s.homeTrash.root)
