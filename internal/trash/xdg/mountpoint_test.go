@@ -59,6 +59,70 @@ func TestIsOnSameDevice_WithSymlink(t *testing.T) {
 	}
 }
 
+// The link itself is what is moved to the trash, so where its target is, or
+// whether it exists, makes no difference (#245)
+func TestIsOnSameDevice_SymlinkItself(t *testing.T) {
+	dir := t.TempDir()
+	otherDevice := deviceOtherThan(t, dir)
+
+	for name, target := range map[string]string{
+		"broken":                 "nonexistent",
+		"target on other device": otherDevice,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if target == "" {
+				t.Skip("no path on another device")
+			}
+			link := filepath.Join(t.TempDir(), "link")
+			if err := os.Symlink(target, link); err != nil {
+				t.Fatal(err)
+			}
+			same, err := isOnSameDevice(link, dir)
+			if err != nil {
+				t.Fatalf("isOnSameDevice() error = %v", err)
+			}
+			if !same {
+				t.Error("symlink should be on the device of its directory")
+			}
+		})
+	}
+}
+
+func TestIsOnSameDevice_RootIsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	otherDevice := deviceOtherThan(t, dir)
+	if otherDevice == "" {
+		t.Skip("no path on another device")
+	}
+	file := filepath.Join(dir, "a.txt")
+	if err := os.WriteFile(file, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join(dir, "root")
+	if err := os.Symlink(otherDevice, root); err != nil {
+		t.Fatal(err)
+	}
+	same, err := isOnSameDevice(file, root)
+	if err != nil {
+		t.Fatalf("isOnSameDevice() error = %v", err)
+	}
+	if same {
+		t.Error("a root that is a symlink should be compared by its target")
+	}
+}
+
+// deviceOtherThan returns a path on another device than dir, or "" when
+// there is none
+func deviceOtherThan(t *testing.T, dir string) string {
+	t.Helper()
+	const dev = "/dev"
+	same, err := isOnSameDevice(dev, dir)
+	if err != nil || same {
+		return ""
+	}
+	return dev
+}
+
 func TestIsValidExternalTrash_NotExists(t *testing.T) {
 	if isValidExternalTrash("/nonexistent/path") {
 		t.Error("non-existent path should not be valid")

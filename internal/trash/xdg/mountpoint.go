@@ -86,22 +86,24 @@ func getMountPoints() ([]string, error) {
 	return points, nil
 }
 
-// isOnSameDevice checks if two paths are on the same device
-func isOnSameDevice(path1, path2 string) (bool, error) {
-	// Resolve any symlinks first
-	real1, err := filepath.EvalSymlinks(path1)
+// isOnSameDevice checks if the file at path is on the device of root, a
+// trash directory or a mount point. When path is a symlink, the link itself
+// is compared, since that is what is moved: its target may be missing or on
+// another device. A root that is a symlink stands for its target.
+func isOnSameDevice(path, root string) (bool, error) {
+	real1, err := resolveParent(path)
 	if err != nil {
-		return false, fmt.Errorf("failed to resolve path %s: %w", path1, err)
+		return false, fmt.Errorf("failed to resolve path %s: %w", path, err)
 	}
-	slog.Debug("resolved symlink", "from", path1, "to", real1)
+	slog.Debug("resolved parent", "from", path, "to", real1)
 
-	real2, err := filepath.EvalSymlinks(path2)
+	real2, err := filepath.EvalSymlinks(root)
 	if err != nil {
-		return false, fmt.Errorf("failed to resolve path %s: %w", path2, err)
+		return false, fmt.Errorf("failed to resolve path %s: %w", root, err)
 	}
-	slog.Debug("resolved symlink", "from", path2, "to", real2)
+	slog.Debug("resolved symlink", "from", root, "to", real2)
 
-	info1, err := os.Stat(real1)
+	info1, err := os.Lstat(real1)
 	if err != nil {
 		return false, fmt.Errorf("failed to stat %s: %w", real1, err)
 	}
