@@ -1,5 +1,10 @@
 # Changelog
 
+## [v1.14.2](https://github.com/babarot/gomi/compare/v1.14.1...v1.14.2) - 2026-12-22
+
+### Bug fixes
+- Fix symlinks going to the wrong trash by @babarot in https://github.com/babarot/gomi/pull/246
+
 ## [v1.14.1](https://github.com/babarot/gomi/compare/v1.14.0...v1.14.1) - 2026-12-06
 ### Bug fixes
 - Keep the TUI open when a permanent delete partly fails by @babarot in https://github.com/babarot/gomi/pull/225
