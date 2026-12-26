@@ -235,8 +235,8 @@ type PreviewConfig struct {
 	SyntaxHighlight bool `yaml:"syntax_highlight"`
 
 	// Colorscheme is the chroma style the preview of the "gomi" theme is
-	// highlighted with; empty is "nord", and other themes highlight with
-	// their own. Deprecated like Style: it is read, but no longer
+	// highlighted with; empty is "nord", or "catppuccin-latte" on a light
+	// background, and other themes highlight with their own. Deprecated like Style: it is read, but no longer
 	// documented or written to a new config file
 	Colorscheme string `yaml:"colorscheme,omitempty"`
 

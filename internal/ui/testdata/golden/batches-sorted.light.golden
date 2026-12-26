@@ -30,34 +30,34 @@
 
   ↑/k up • ↓/j down • enter restore • space select • a band • / filter • v view…
 -- styles --
-L1 1-5 fg=#ad58b4 bold
+L1 1-5 fg=#9a3fa2 bold
 L1 7-79 fg=#626262
-L2 0-6 fg=#ad58b4 bg=#e8e8e8
-L2 6-19 fg=#626262 bg=#e8e8e8
-L2 19-22 fg=#999999 bg=#e8e8e8
-L2 22-52 fg=#262626 bg=#e8e8e8 bold
-L2 52-80 fg=#626262 bg=#e8e8e8
-L3 4-5 fg=#ad58b4
+L2 0-6 fg=#9a3fa2 bg=#cccccc
+L2 6-19 fg=#626262 bg=#cccccc
+L2 19-22 fg=#999999 bg=#cccccc
+L2 22-52 fg=#262626 bg=#cccccc bold
+L2 52-80 fg=#626262 bg=#cccccc
+L3 4-5 fg=#9a3fa2
 L3 6-17 fg=#626262
 L3 19-21 fg=#999999
 L3 22-50 fg=#262626 bold
 L3 52-79 fg=#626262
-L4 4-5 fg=#ad58b4
+L4 4-5 fg=#9a3fa2
 L4 6-18 fg=#626262
 L4 19-21 fg=#999999
 L4 22-33 fg=#262626 bold
 L4 35-79 fg=#626262
-L5 4-5 fg=#ad58b4
+L5 4-5 fg=#9a3fa2
 L5 6-18 fg=#626262
 L5 19-21 fg=#999999
 L5 22-43 fg=#262626 bold
 L5 45-79 fg=#626262
-L6 4-5 fg=#ad58b4
+L6 4-5 fg=#9a3fa2
 L6 6-18 fg=#626262
 L6 19-21 fg=#999999
 L6 22-30 fg=#262626 bold
 L6 32-79 fg=#626262
-L7 4-5 fg=#ad58b4
+L7 4-5 fg=#9a3fa2
 L7 6-11 fg=#626262
 L7 19-21 fg=#999999
 L7 22-29 fg=#262626 bold
@@ -65,27 +65,27 @@ L7 31-79 fg=#626262
 L8 6-7 fg=#999999
 L8 8-15 fg=#262626 bold
 L8 40-77 fg=#626262
-L9 4-5 fg=#ad58b4
+L9 4-5 fg=#9a3fa2
 L9 6-11 fg=#626262
 L9 19-21 fg=#999999
 L9 22-28 fg=#262626 bold
 L9 30-79 fg=#626262
-L10 4-5 fg=#ad58b4
+L10 4-5 fg=#9a3fa2
 L10 6-17 fg=#626262
 L10 19-21 fg=#999999
 L10 22-29 fg=#262626 bold
 L10 31-79 fg=#626262
-L11 4-5 fg=#ad58b4
+L11 4-5 fg=#9a3fa2
 L11 6-18 fg=#626262
 L11 19-21 fg=#999999
 L11 22-32 fg=#262626 bold
 L11 34-79 fg=#626262
-L12 4-5 fg=#ad58b4
+L12 4-5 fg=#9a3fa2
 L12 6-17 fg=#626262
 L12 19-21 fg=#999999
 L12 22-30 fg=#262626 bold
 L12 32-79 fg=#626262
-L13 4-5 fg=#ad58b4
+L13 4-5 fg=#9a3fa2
 L13 6-17 fg=#626262
 L13 19-21 fg=#999999
 L13 22-50 fg=#262626 bold

@@ -30,11 +30,11 @@
   sort  1 newest ✓  2 oldest  3 name  4 size  5 from
   ←/→ move • 1-5 choose • enter set • esc close
 -- styles --
-L1 1-5 fg=#ad58b4 bold
+L1 1-5 fg=#9a3fa2 bold
 L1 7-79 fg=#626262
-L2 0-4 fg=#ad58b4 bg=#e8e8e8
-L2 4-31 fg=#262626 bg=#e8e8e8 bold
-L2 31-80 fg=#626262 bg=#e8e8e8
+L2 0-4 fg=#9a3fa2 bg=#cccccc
+L2 4-31 fg=#262626 bg=#cccccc bold
+L2 31-80 fg=#626262 bg=#cccccc
 L3 4-10 fg=#1f6fb2 bold
 L3 31-77 fg=#626262
 L4 4-15 fg=#262626 bold
@@ -60,15 +60,15 @@ L13 4-11 fg=#262626 bold
 L13 31-79 fg=#626262
 L28 2-61 fg=#626262
 L29 2-6 fg=#4a4a4a bold
-L29 8-9 fg=#ad58b4 bold
-L29 10-18 fg=#5fb458
-L29 20-21 fg=#ad58b4 bold
+L29 8-9 fg=#9a3fa2 bold
+L29 10-18 fg=#357a30
+L29 20-21 fg=#9a3fa2 bold
 L29 22-28 fg=#262626
-L29 29-32 fg=#ad58b4 bg=#e8e8e8 bold
-L29 32-37 fg=#262626 bg=#e8e8e8
-L29 38-39 fg=#ad58b4 bold
+L29 29-32 fg=#9a3fa2 bg=#cccccc bold
+L29 32-37 fg=#262626 bg=#cccccc
+L29 38-39 fg=#9a3fa2 bold
 L29 40-44 fg=#262626
-L29 46-47 fg=#ad58b4 bold
+L29 46-47 fg=#9a3fa2 bold
 L29 48-52 fg=#262626
 L30 2-5 fg=#626262
 L30 6-10 fg=#808080

@@ -102,6 +102,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.loadErr != nil {
 			return m.quitWhenAnswered()
 		}
+		// the previews read before the answer took a dark background
+		maps.DeleteFunc(m.previews, func(_ string, r previewResult) bool { return m.staleColors(r) })
+		if m.detailFile.File != nil {
+			return m, tea.Batch(m.loadDetail(m.detailFile)...)
+		}
 		return m, nil
 
 	case tea.WindowSizeMsg:
@@ -174,7 +179,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case previewLoadedMsg:
 		delete(m.reading, previewKey(msg.path))
-		if m.kittyGraphics && !msg.kitty {
+		if (m.kittyGraphics && !msg.kitty) || m.staleColors(msg.previewResult) {
 			// read before the terminal answered; read it again
 			if m.detailFile.File != nil && m.detailFile.TrashPath == msg.path {
 				return m, tea.Batch(m.loadDetail(m.detailFile)...)

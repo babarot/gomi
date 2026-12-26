@@ -43,11 +43,11 @@ L3 2-3 fg=#c01030 bold
 L3 4-9 fg=#626262
 L3 12-19 fg=#262626 bold
 L3 39-77 fg=#626262
-L4 0-2 fg=#c01020 bg=#e8e8e8
-L4 2-4 fg=#c01030 bg=#e8e8e8 bold
-L4 4-12 fg=#626262 bg=#e8e8e8
-L4 12-39 fg=#1f6fb2 bg=#e8e8e8 bold
-L4 39-80 fg=#626262 bg=#e8e8e8
+L4 0-2 fg=#c01020 bg=#cccccc
+L4 2-4 fg=#c01030 bg=#cccccc bold
+L4 4-12 fg=#626262 bg=#cccccc
+L4 12-39 fg=#1f6fb2 bg=#cccccc bold
+L4 39-80 fg=#626262 bg=#cccccc
 L5 0-2 fg=#999999
 L5 3-12 fg=#4a4a4a bold
 L5 13-64 fg=#999999

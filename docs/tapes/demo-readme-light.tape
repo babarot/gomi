@@ -1,7 +1,6 @@
 # gomi demo for the README (light theme variant of demo-readme.tape)
 #
-# The same steps as demo-readme.tape; keep them in sync. gomi takes its
-# tokyonight-day theme here, which is made for this background.
+# The same steps as demo-readme.tape; keep them in sync.
 #
 # Run with: mise run demo demo-readme-light
 # Requirements: Docker
@@ -23,8 +22,6 @@ Hide
 Type "source /data/setup.sh"
 Enter
 Sleep 2s
-Type "sed -i 's/theme: gomi/theme: tokyonight-day/' ~/.config/gomi/config.yaml"
-Enter
 Type "clear"
 Enter
 Sleep 500ms

@@ -46,11 +46,11 @@ L12 3-10 fg=#4a4a4a bold
 L12 11-35 fg=#999999
 L12 36-47 fg=#626262
 L12 48-50 fg=#999999
-L13 0-2 fg=#ad58b4 bg=#e8e8e8
-L13 2-4 fg=#d1365f bg=#e8e8e8 bold
-L13 4-12 fg=#626262 bg=#e8e8e8
-L13 12-24 fg=#d1365f bg=#e8e8e8 bold strike
-L13 24-50 fg=#626262 bg=#e8e8e8
+L13 0-2 fg=#9a3fa2 bg=#cccccc
+L13 2-4 fg=#d1365f bg=#cccccc bold
+L13 4-12 fg=#626262 bg=#cccccc
+L13 12-24 fg=#d1365f bg=#cccccc bold strike
+L13 24-50 fg=#626262 bg=#cccccc
 L14 0-50 fg=#999999
 L15 4-47 fg=#999999
 L16 0-50 fg=#999999
@@ -63,9 +63,9 @@ L22 0-50 fg=#999999
 L23 4-49 fg=#999999
 L28 2-50 fg=#999999
 L29 2-29 fg=#d1365f bold
-L29 31-32 fg=#ad58b4 bold
+L29 31-32 fg=#9a3fa2 bold
 L29 33-39 fg=#626262
 L29 40-41 fg=#999999
-L29 42-45 fg=#ad58b4 bold
+L29 42-45 fg=#9a3fa2 bold
 L29 46-50 fg=#626262
 L30 2-50 fg=#999999

@@ -30,14 +30,14 @@
 
   enter restore • esc list • tab complete • ↑/↓ move
 -- styles --
-L1 1-5 fg=#ad58b4 bold
+L1 1-5 fg=#9a3fa2 bold
 L1 7-79 fg=#626262
-L2 1-2 fg=#7aa2f7 bold
+L2 1-2 fg=#1f6fb2 bold
 L2 3-4 fg=c7 reverse
 L2 4-29 fg=#626262
-L3 0-4 fg=#ad58b4 bg=#e8e8e8
-L3 4-31 fg=#262626 bg=#e8e8e8 bold
-L3 31-80 fg=#626262 bg=#e8e8e8
+L3 0-4 fg=#9a3fa2 bg=#cccccc
+L3 4-31 fg=#262626 bg=#cccccc bold
+L3 31-80 fg=#626262 bg=#cccccc
 L4 4-10 fg=#1f6fb2 bold
 L4 31-77 fg=#626262
 L5 4-15 fg=#262626 bold

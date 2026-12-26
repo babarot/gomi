@@ -31,7 +31,9 @@ type File struct {
 
 	dirListCommand  string
 	syntaxHighlight bool
-	colorscheme     string
+	// colorscheme is set when the preview is read, since it depends on the
+	// background of the terminal
+	colorscheme string
 }
 
 func (f File) Description() string {
@@ -132,7 +134,7 @@ func (f File) Browse(w, h int) (string, error) {
 		}
 		return f.previewImage(f.TrashPath, w, h)
 	}
-	if mtype.Is("text/plain") || (mtype.Parent() != nil && mtype.Parent().Is("text/plain")) {
+	if isTextFile(mtype) {
 		// ok
 	} else {
 		slog.Debug("cannot preview", "mimetype", mtype.String())
@@ -185,6 +187,11 @@ func (f File) colorize(content string) (string, error) {
 		return "", err
 	}
 	return buf.String(), nil
+}
+
+// isTextFile checks whether a file of the given MIME type is previewed as text
+func isTextFile(mtype *mimetype.MIME) bool {
+	return mtype.Is("text/plain") || (mtype.Parent() != nil && mtype.Parent().Is("text/plain"))
 }
 
 // isImageFile checks whether the given MIME type is an image
