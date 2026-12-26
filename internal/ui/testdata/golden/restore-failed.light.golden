@@ -34,62 +34,62 @@ L1 1-79 fg=#999999
 L2 0-80 fg=#999999
 L3 0-77 fg=#999999
 L19 2-8 fg=#999999
-L20 0-2 fg=#eeeedd
+L20 0-2 fg=#808080
 L20 3-19 fg=#4a4a4a bold
-L20 20-67 fg=#eeeedd
+L20 20-67 fg=#808080
 L20 68-77 fg=#626262
-L20 78-80 fg=#eeeedd
-L21 0-1 fg=#eeeedd
-L21 2-4 fg=#ad58b4 bg=#e8e8e8
-L21 4-6 fg=#d1365f bg=#e8e8e8 bold
-L21 6-26 fg=#262626 bg=#e8e8e8 bold
-L21 26-46 fg=#626262 bg=#e8e8e8
-L21 46-78 fg=#d1365f bg=#e8e8e8
-L21 79-80 fg=#eeeedd
-L22 0-1 fg=#eeeedd
-L22 4-5 fg=#5fb458 bold
+L20 78-80 fg=#808080
+L21 0-1 fg=#808080
+L21 2-4 fg=#9a3fa2 bg=#cccccc
+L21 4-6 fg=#d1365f bg=#cccccc bold
+L21 6-26 fg=#262626 bg=#cccccc bold
+L21 26-46 fg=#626262 bg=#cccccc
+L21 46-78 fg=#d1365f bg=#cccccc
+L21 79-80 fg=#808080
+L22 0-1 fg=#808080
+L22 4-5 fg=#357a30 bold
 L22 6-12 fg=#1f6fb2 bold
 L22 26-32 fg=#626262
 L22 46-50 fg=#999999
-L22 79-80 fg=#eeeedd
-L23 0-1 fg=#eeeedd
-L23 4-5 fg=#5fb458 bold
+L22 79-80 fg=#808080
+L23 0-1 fg=#808080
+L23 4-5 fg=#357a30 bold
 L23 6-17 fg=#262626 bold
 L23 26-37 fg=#626262
 L23 46-50 fg=#999999
-L23 79-80 fg=#eeeedd
-L24 0-1 fg=#eeeedd
-L24 4-5 fg=#5fb458 bold
+L23 79-80 fg=#808080
+L24 0-1 fg=#808080
+L24 4-5 fg=#357a30 bold
 L24 6-14 fg=#262626 bold
 L24 26-41 fg=#626262
 L24 46-50 fg=#999999
-L24 79-80 fg=#eeeedd
-L25 0-1 fg=#eeeedd
-L25 4-5 fg=#5fb458 bold
+L24 79-80 fg=#808080
+L25 0-1 fg=#808080
+L25 4-5 fg=#357a30 bold
 L25 6-15 fg=#262626 bold
 L25 26-41 fg=#626262
 L25 46-50 fg=#999999
-L25 79-80 fg=#eeeedd
-L26 0-1 fg=#eeeedd
-L26 4-5 fg=#5fb458 bold
+L25 79-80 fg=#808080
+L26 0-1 fg=#808080
+L26 4-5 fg=#357a30 bold
 L26 6-17 fg=#262626 bold
 L26 26-41 fg=#626262
 L26 43-44 fg=#d1365f bold
 L26 46-69 fg=#999999
-L26 79-80 fg=#eeeedd
-L27 0-1 fg=#eeeedd
-L27 4-5 fg=#5fb458 bold
+L26 79-80 fg=#808080
+L27 0-1 fg=#808080
+L27 4-5 fg=#357a30 bold
 L27 6-24 fg=#262626 bold
 L27 26-41 fg=#626262
 L27 46-50 fg=#999999
-L27 79-80 fg=#eeeedd
-L28 0-1 fg=#eeeedd
-L28 4-5 fg=#5fb458 bold
+L27 79-80 fg=#808080
+L28 0-1 fg=#808080
+L28 4-5 fg=#357a30 bold
 L28 6-24 fg=#262626 bold
 L28 26-41 fg=#626262
 L28 46-50 fg=#999999
-L28 79-80 fg=#eeeedd
-L29 0-80 fg=#eeeedd
+L28 79-80 fg=#808080
+L29 0-80 fg=#808080
 L30 2-7 fg=#626262
 L30 8-17 fg=#808080
 L30 18-19 fg=#999999

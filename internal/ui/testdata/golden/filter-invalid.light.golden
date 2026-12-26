@@ -30,10 +30,10 @@
 
   enter apply • esc clear • tab complete • ↑/↓ move
 -- styles --
-L1 1-5 fg=#ad58b4 bold
+L1 1-5 fg=#9a3fa2 bold
 L1 7-79 fg=#626262
-L2 1-2 fg=#7aa2f7 bold
-L2 3-8 fg=#7aa2f7
+L2 1-2 fg=#1f6fb2 bold
+L2 3-8 fg=#1f6fb2
 L2 12-13 fg=c7 reverse
 L2 14-40 fg=#626262
 L3 2-28 fg=#626262

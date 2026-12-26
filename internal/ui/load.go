@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gabriel-vasile/mimetype"
 
+	"github.com/babarot/gomi/internal/ui/styles"
 	"github.com/babarot/gomi/internal/utils/fs"
 )
 
@@ -27,6 +28,9 @@ type previewResult struct {
 	kitty bool
 	// size is the pane an image was drawn for, as columns by rows
 	size image.Point
+	// colorscheme is the chroma style a text is highlighted with; empty
+	// when nothing is
+	colorscheme string
 }
 
 // previewLoadedMsg carries the preview of the file at path
@@ -81,6 +85,9 @@ func loadPreviewCmd(f File, w, h int, kitty bool, cell image.Point) tea.Cmd {
 			// drawn in one too small for the image
 			r.size = image.Pt(w, h)
 		}
+		if err == nil && f.syntaxHighlight && mtype != nil && isTextFile(mtype) {
+			r.colorscheme = f.colorscheme
+		}
 		return previewLoadedMsg{path: f.TrashPath, previewResult: r}
 	}
 }
@@ -103,6 +110,7 @@ func (m Model) loadDetail(f File) []tea.Cmd {
 	path := f.TrashPath
 	if _, ok := m.previews[path]; (!ok || m.staleImage(path)) && !m.reading[previewKey(path)] {
 		m.reading[previewKey(path)] = true
+		f.colorscheme = m.colorscheme()
 		// the viewport is sized for the pane f is shown in
 		cmds = append(cmds, loadPreviewCmd(f, m.viewport.Width(), m.viewport.Height(), m.kittyGraphics, m.cell))
 	}
@@ -111,6 +119,17 @@ func (m Model) loadDetail(f File) []tea.Cmd {
 		cmds = append(cmds, loadSizeCmd(f))
 	}
 	return cmds
+}
+
+// colorscheme is the chroma style previews are highlighted with
+func (m Model) colorscheme() string {
+	return styles.PreviewColorscheme(m.config, m.isDark)
+}
+
+// staleColors tells whether r is a text highlighted for another
+// background than the terminal has
+func (m Model) staleColors(r previewResult) bool {
+	return r.colorscheme != "" && r.colorscheme != m.colorscheme()
 }
 
 // staleImage tells whether the preview of path is an image drawn for a

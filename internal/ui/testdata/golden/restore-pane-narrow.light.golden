@@ -49,47 +49,47 @@ L16 0-50 fg=#999999
 L17 2-47 fg=#999999
 L18 0-50 fg=#999999
 L19 2-50 fg=#999999
-L20 0-2 fg=#eeeedd
+L20 0-2 fg=#808080
 L20 3-19 fg=#4a4a4a bold
-L20 20-37 fg=#eeeedd
+L20 20-37 fg=#808080
 L20 38-47 fg=#626262
-L20 48-50 fg=#eeeedd
-L21 0-1 fg=#eeeedd
+L20 48-50 fg=#808080
+L21 0-1 fg=#808080
 L21 6-13 fg=#262626 bold
 L21 23-27 fg=#626262
-L21 49-50 fg=#eeeedd
-L22 0-1 fg=#eeeedd
+L21 49-50 fg=#808080
+L22 0-1 fg=#808080
 L22 6-12 fg=#1f6fb2 bold
 L22 23-27 fg=#626262
-L22 49-50 fg=#eeeedd
-L23 0-1 fg=#eeeedd
+L22 49-50 fg=#808080
+L23 0-1 fg=#808080
 L23 6-17 fg=#262626 bold
 L23 23-27 fg=#626262
-L23 49-50 fg=#eeeedd
-L24 0-1 fg=#eeeedd
+L23 49-50 fg=#808080
+L24 0-1 fg=#808080
 L24 6-14 fg=#262626 bold
 L24 23-27 fg=#626262
-L24 49-50 fg=#eeeedd
-L25 0-1 fg=#eeeedd
+L24 49-50 fg=#808080
+L25 0-1 fg=#808080
 L25 6-15 fg=#262626 bold
 L25 23-27 fg=#626262
-L25 49-50 fg=#eeeedd
-L26 0-1 fg=#eeeedd
-L26 2-6 fg=#ad58b4 bg=#e8e8e8
-L26 6-20 fg=#262626 bg=#e8e8e8 bold
-L26 20-23 fg=#d1365f bg=#e8e8e8 bold
-L26 23-33 fg=#626262 bg=#e8e8e8
-L26 33-48 fg=#262626 bg=#e8e8e8 bold
-L26 49-50 fg=#eeeedd
-L27 0-1 fg=#eeeedd
+L25 49-50 fg=#808080
+L26 0-1 fg=#808080
+L26 2-6 fg=#9a3fa2 bg=#cccccc
+L26 6-20 fg=#262626 bg=#cccccc bold
+L26 20-23 fg=#d1365f bg=#cccccc bold
+L26 23-33 fg=#626262 bg=#cccccc
+L26 33-48 fg=#262626 bg=#cccccc bold
+L26 49-50 fg=#808080
+L27 0-1 fg=#808080
 L27 6-18 fg=#262626 bold
 L27 23-27 fg=#626262
-L27 49-50 fg=#eeeedd
-L28 0-1 fg=#eeeedd
+L27 49-50 fg=#808080
+L28 0-1 fg=#808080
 L28 6-18 fg=#262626 bold
 L28 23-27 fg=#626262
-L28 49-50 fg=#eeeedd
-L29 0-50 fg=#eeeedd
+L28 49-50 fg=#808080
+L29 0-50 fg=#808080
 L30 2-7 fg=#626262
 L30 8-18 fg=#808080
 L30 19-20 fg=#999999

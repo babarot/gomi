@@ -30,20 +30,20 @@
 
   enter apply • esc clear • tab complete • ↑/↓ move
 -- styles --
-L1 1-5 fg=#ad58b4 bold
+L1 1-5 fg=#9a3fa2 bold
 L1 7-79 fg=#626262
-L2 1-2 fg=#7aa2f7 bold
-L2 3-8 fg=#7aa2f7
+L2 1-2 fg=#1f6fb2 bold
+L2 3-8 fg=#1f6fb2
 L2 12-13 fg=c7 reverse
 L3 0-2 fg=#999999
 L3 3-8 fg=#4a4a4a bold
 L3 9-62 fg=#999999
 L3 63-77 fg=#626262
 L3 78-80 fg=#999999
-L4 0-4 fg=#ad58b4 bg=#e8e8e8
-L4 4-12 fg=#626262 bg=#e8e8e8
-L4 12-39 fg=#262626 bg=#e8e8e8 bold
-L4 39-80 fg=#626262 bg=#e8e8e8
+L4 0-4 fg=#9a3fa2 bg=#cccccc
+L4 4-12 fg=#626262 bg=#cccccc
+L4 12-39 fg=#262626 bg=#cccccc bold
+L4 39-80 fg=#626262 bg=#cccccc
 L5 4-9 fg=#626262
 L5 12-18 fg=#1f6fb2 bold
 L5 39-77 fg=#626262

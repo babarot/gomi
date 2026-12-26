@@ -52,17 +52,24 @@ func TestNewPalette_Style(t *testing.T) {
 func TestPreviewColorscheme(t *testing.T) {
 	preview := config.PreviewConfig{Colorscheme: "monokai"}
 	for _, name := range []string{"", "gomi"} {
-		if got := PreviewColorscheme(config.UI{Theme: name, Preview: preview}); got != "monokai" {
-			t.Errorf("theme %q: colorscheme = %q, want monokai", name, got)
+		for _, isDark := range []bool{true, false} {
+			if got := PreviewColorscheme(config.UI{Theme: name, Preview: preview}, isDark); got != "monokai" {
+				t.Errorf("theme %q, dark %v: colorscheme = %q, want monokai", name, isDark, got)
+			}
 		}
 	}
-	// gomi's preview is nord when ui.preview.colorscheme is not set, as
-	// in a config file written by this gomi
-	if got := PreviewColorscheme(config.UI{}); got != "nord" {
-		t.Errorf("no colorscheme: %q, want nord", got)
+	// gomi's preview follows the background when ui.preview.colorscheme is
+	// not set, as in a config file written by this gomi
+	for isDark, want := range map[bool]string{true: "nord", false: "catppuccin-latte"} {
+		if got := PreviewColorscheme(config.UI{}, isDark); got != want {
+			t.Errorf("no colorscheme, dark %v: %q, want %q", isDark, got, want)
+		}
+		if _, ok := chromastyles.Registry[want]; !ok {
+			t.Errorf("chroma has no style %q", want)
+		}
 	}
 	for name, s := range schemes {
-		if got := PreviewColorscheme(config.UI{Theme: name, Preview: preview}); got != s.Syntax {
+		if got := PreviewColorscheme(config.UI{Theme: name, Preview: preview}, true); got != s.Syntax {
 			t.Errorf("theme %q: colorscheme = %q, want %q", name, got, s.Syntax)
 		}
 		if _, ok := chromastyles.Registry[s.Syntax]; !ok {
@@ -99,7 +106,7 @@ func TestNewPalette_OldConfig(t *testing.T) {
 	if p.Cursor != same("#123456") || p.Dialog != same("#FF007F") {
 		t.Errorf("Cursor, Dialog = %v, %v, want the ui.style colors", p.Cursor, p.Dialog)
 	}
-	if got := PreviewColorscheme(cfg.UI); got != "monokai" {
+	if got := PreviewColorscheme(cfg.UI, false); got != "monokai" {
 		t.Errorf("colorscheme = %q, want monokai", got)
 	}
 }

@@ -1,5 +1,8 @@
 # gomi demo for the README: delete files, then browse and restore them
 #
+# demo-readme-light.tape records the same steps in light colors; keep them
+# in sync.
+#
 # Run with: mise run demo demo-readme
 # Requirements: Docker
 
@@ -39,9 +42,8 @@ Sleep 1s
 # Every file, by the places they were deleted from, then by command
 Type "." Sleep 2s
 Type "v" Sleep 2s
-Down@400ms 3
-Type "l" Sleep 1.5s
-Type "v" Sleep 2.5s
+Down@400ms 2
+Type "l" Sleep 2s
 
 # The picker: type part of a name
 Type "v" Sleep 1s
@@ -54,7 +56,6 @@ Type@150ms "scr" Sleep 1s
 Escape Sleep 300ms
 Space Sleep 500ms
 Enter Sleep 1s
-Type "y" Sleep 500ms
-Type "y" Sleep 1.5s
+Type "y" Sleep 2s
 
 Type "ls" Sleep 350ms Enter Sleep 2.5s

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"image/png"
 	"io/fs"
 	"os"
@@ -611,6 +612,66 @@ func TestLoadDetail_HalfBlocksOfAnotherSize(t *testing.T) {
 			t.Error("replacing half blocks sends something to the terminal")
 		}
 	}
+}
+
+// A text is highlighted for the background of the terminal: one read before
+// the terminal told a light background is read again, whether the read ended
+// before the answer or after it
+func TestBackground_HighlightsAgain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "main.go")
+	if err := os.WriteFile(path, []byte("package main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	f := File{File: &trash.File{Name: "main.go", TrashPath: path, SizeKnown: true}, syntaxHighlight: true}
+	light := tea.BackgroundColorMsg{Color: color.White}
+
+	read := func(m Model) previewLoadedMsg {
+		t.Helper()
+		cmds := m.loadDetail(f)
+		if len(cmds) != 1 {
+			t.Fatalf("commands = %d, want the read of the preview", len(cmds))
+		}
+		msg, ok := cmds[0]().(previewLoadedMsg)
+		if !ok {
+			t.Fatalf("got %T, want previewLoadedMsg", msg)
+		}
+		return msg
+	}
+	newModel := func() Model {
+		m := newTestModel()
+		m.isDark = true
+		m.detailFile = f
+		return m
+	}
+
+	t.Run("read before the answer", func(t *testing.T) {
+		m := newModel()
+		updated, _ := m.Update(read(m))
+		m = asModel(t, updated)
+		if got := m.previews[path].colorscheme; got != "nord" {
+			t.Fatalf("colorscheme = %q, want nord", got)
+		}
+		updated, cmd := m.Update(light)
+		if _, ok := asModel(t, updated).previews[path]; ok || cmd == nil {
+			t.Error("the preview for a dark background is kept")
+		}
+	})
+
+	t.Run("read ends after the answer", func(t *testing.T) {
+		m := newModel()
+		msg := read(m)
+		updated, _ := m.Update(light)
+		updated, cmd := asModel(t, updated).Update(msg)
+		m = asModel(t, updated)
+		if _, ok := m.previews[path]; ok || cmd == nil {
+			t.Fatal("the preview for a dark background is shown")
+		}
+		delete(m.reading, previewKey(path))
+		updated, _ = m.Update(read(m))
+		if got := asModel(t, updated).previews[path].colorscheme; got != "catppuccin-latte" {
+			t.Errorf("colorscheme = %q, want catppuccin-latte", got)
+		}
+	})
 }
 
 // removeRecorder is a trash that records which files are removed; a file

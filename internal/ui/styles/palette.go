@@ -79,18 +79,18 @@ func gomiPalette(st config.StyleConfig) Palette {
 	return Palette{
 		Name:              Color{Light: "#262626", Dark: "#E4E4E4"},
 		DirName:           Color{Light: "#1F6FB2", Dark: "#7AA2F7"},
-		CursorRow:         Color{Light: "#E8E8E8", Dark: "#2E2E2E"},
+		CursorRow:         Color{Light: "#CCCCCC", Dark: "#2E2E2E"},
 		Heading:           Color{Light: "#4A4A4A", Dark: "#BBBBBB"},
-		Cursor:            or(st.ListView.Cursor, same("#AD58B4")),
-		Selected:          or(st.ListView.Selected, same("#5FB458")),
-		FilterMatch:       or(st.ListView.FilterMatch, same("#F39C12")),
-		FilterPrompt:      or(st.ListView.FilterPrompt, same("#7AA2F7")),
+		Cursor:            or(st.ListView.Cursor, Color{Light: "#9A3FA2", Dark: "#AD58B4"}),
+		Selected:          or(st.ListView.Selected, Color{Light: "#357A30", Dark: "#5FB458"}),
+		FilterMatch:       or(st.ListView.FilterMatch, Color{Light: "#A85500", Dark: "#F39C12"}),
+		FilterPrompt:      or(st.ListView.FilterPrompt, Color{Light: "#1F6FB2", Dark: "#7AA2F7"}),
 		Description:       Color{Light: "#626262", Dark: "#777777"},
 		Dimmed:            Color{Light: "#808080", Dark: "#777777"},
 		DimmedDescription: Color{Light: "#999999", Dark: "#4D4D4D"},
 
-		Border:        or(st.DetailView.Border, same("#EEEEDD")),
-		PreviewBorder: or(st.DetailView.PreviewPane.Border, same("#3C3C3C")),
+		Border:        or(st.DetailView.Border, Color{Light: "#808080", Dark: "#EEEEDD"}),
+		PreviewBorder: or(st.DetailView.PreviewPane.Border, Color{Light: "#B0B0B0", Dark: "#3C3C3C"}),
 		PreviewError:  same("8"),
 
 		Dialog: or(st.DeletionDialog, Color{Light: "#D1365F", Dark: "#F7768E"}),
@@ -167,17 +167,21 @@ var schemes = map[string]scheme{
 
 // PreviewColorscheme returns the chroma style the preview is highlighted
 // with: the style of the theme, or for the "gomi" theme
-// ui.preview.colorscheme, nord when it is not set. Like ui.style, a config
+// ui.preview.colorscheme; when it is not set, nord on a dark background
+// and catppuccin-latte on a light one. Like ui.style, a config
 // file written by an older gomi has ui.preview.colorscheme, so it would
 // otherwise hide any theme chosen later.
-func PreviewColorscheme(cfg config.UI) string {
+func PreviewColorscheme(cfg config.UI, isDark bool) string {
 	if s, ok := schemes[cfg.Theme]; ok {
 		return s.Syntax
 	}
-	if cfg.Preview.Colorscheme == "" {
+	switch {
+	case cfg.Preview.Colorscheme != "":
+		return cfg.Preview.Colorscheme
+	case isDark:
 		return "nord"
 	}
-	return cfg.Preview.Colorscheme
+	return "catppuccin-latte"
 }
 
 func (s scheme) palette() Palette {

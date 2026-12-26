@@ -30,20 +30,20 @@
 
   enter apply • esc clear • tab complete • ↑/↓ move
 -- styles --
-L1 1-5 fg=#ad58b4 bold
+L1 1-5 fg=#9a3fa2 bold
 L1 7-79 fg=#626262
-L2 1-2 fg=#7aa2f7 bold
-L2 5-10 fg=#7aa2f7
+L2 1-2 fg=#1f6fb2 bold
+L2 5-10 fg=#1f6fb2
 L2 14-15 fg=c7 reverse
 L3 0-2 fg=#999999
 L3 3-12 fg=#4a4a4a bold
 L3 13-64 fg=#999999
 L3 65-77 fg=#626262
 L3 78-80 fg=#999999
-L4 0-4 fg=#ad58b4 bg=#e8e8e8
-L4 4-12 fg=#626262 bg=#e8e8e8
-L4 12-39 fg=#262626 bg=#e8e8e8 bold
-L4 39-80 fg=#626262 bg=#e8e8e8
+L4 0-4 fg=#9a3fa2 bg=#cccccc
+L4 4-12 fg=#626262 bg=#cccccc
+L4 12-39 fg=#262626 bg=#cccccc bold
+L4 39-80 fg=#626262 bg=#cccccc
 L5 0-2 fg=#999999
 L5 3-11 fg=#4a4a4a bold
 L5 12-63 fg=#999999
@@ -55,7 +55,7 @@ L6 12-21 fg=#262626 bold
 L6 39-77 fg=#626262
 L7 10-11 fg=#999999
 L7 12-13 fg=#262626 bold
-L7 13-14 fg=#f39c12 bold underline
+L7 13-14 fg=#a85500 bold underline
 L7 14-23 fg=#262626 bold
 L7 39-77 fg=#626262
 L7 78-79 fg=#d1365f bold
@@ -66,7 +66,7 @@ L8 66-77 fg=#626262
 L8 78-80 fg=#999999
 L9 4-9 fg=#626262
 L9 12-20 fg=#262626 bold
-L9 20-21 fg=#f39c12 bold underline
+L9 20-21 fg=#a85500 bold underline
 L9 21-37 fg=#262626 bold
 L9 39-77 fg=#626262
 L10 0-2 fg=#999999
@@ -76,7 +76,7 @@ L10 66-77 fg=#626262
 L10 78-80 fg=#999999
 L11 4-9 fg=#626262
 L11 12-14 fg=#262626 bold
-L11 14-15 fg=#f39c12 bold underline
+L11 14-15 fg=#a85500 bold underline
 L11 15-37 fg=#262626 bold
 L11 39-77 fg=#626262
 L12 0-2 fg=#999999
@@ -86,7 +86,7 @@ L12 66-77 fg=#626262
 L12 78-80 fg=#999999
 L13 4-9 fg=#626262
 L13 12-18 fg=#262626 bold
-L13 18-19 fg=#f39c12 bold underline
+L13 18-19 fg=#a85500 bold underline
 L13 19-37 fg=#262626 bold
 L13 39-77 fg=#626262
 L14 0-2 fg=#999999
@@ -96,7 +96,7 @@ L14 66-77 fg=#626262
 L14 78-80 fg=#999999
 L15 4-9 fg=#626262
 L15 12-13 fg=#262626 bold
-L15 13-14 fg=#f39c12 bold underline
+L15 13-14 fg=#a85500 bold underline
 L15 14-20 fg=#262626 bold
 L15 39-77 fg=#626262
 L16 0-2 fg=#999999
@@ -106,7 +106,7 @@ L16 65-77 fg=#626262
 L16 78-80 fg=#999999
 L17 4-9 fg=#626262
 L17 12-15 fg=#262626 bold
-L17 15-16 fg=#f39c12 bold underline
+L17 15-16 fg=#a85500 bold underline
 L17 16-22 fg=#262626 bold
 L17 39-79 fg=#626262
 L18 0-2 fg=#999999
@@ -115,7 +115,7 @@ L18 14-65 fg=#999999
 L18 66-77 fg=#626262
 L18 78-80 fg=#999999
 L19 4-9 fg=#626262
-L19 12-13 fg=#f39c12 bold underline
+L19 12-13 fg=#a85500 bold underline
 L19 13-19 fg=#262626 bold
 L19 39-79 fg=#626262
 L28 2-66 fg=#626262

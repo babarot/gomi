@@ -30,19 +30,19 @@
 
   ↑/k up • ↓/j down • enter restore • space select • a band • / filter • v view…
 -- styles --
-L1 1-5 fg=#ad58b4 bold
+L1 1-5 fg=#9a3fa2 bold
 L1 7-29 fg=#626262
-L1 47-65 fg=#7aa2f7
+L1 47-65 fg=#1f6fb2
 L1 66-79 fg=#626262
 L2 0-2 fg=#999999
 L2 3-8 fg=#4a4a4a bold
 L2 9-64 fg=#999999
 L2 65-77 fg=#626262
 L2 78-80 fg=#999999
-L3 0-4 fg=#ad58b4 bg=#e8e8e8
-L3 4-12 fg=#626262 bg=#e8e8e8
-L3 12-39 fg=#262626 bg=#e8e8e8 bold
-L3 39-80 fg=#626262 bg=#e8e8e8
+L3 0-4 fg=#9a3fa2 bg=#cccccc
+L3 4-12 fg=#626262 bg=#cccccc
+L3 12-39 fg=#262626 bg=#cccccc bold
+L3 39-80 fg=#626262 bg=#cccccc
 L4 0-2 fg=#999999
 L4 3-9 fg=#4a4a4a bold
 L4 10-63 fg=#999999
