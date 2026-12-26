@@ -1,5 +1,10 @@
 # Changelog
 
+## [v1.14.3](https://github.com/babarot/gomi/compare/v1.14.2...v1.14.3) - 2026-12-26
+
+### Bug fixes
+- Make the gomi theme readable on a light background by @babarot in https://github.com/babarot/gomi/pull/247
+
 ## [v1.14.2](https://github.com/babarot/gomi/compare/v1.14.1...v1.14.2) - 2026-12-22
 
 ### Bug fixes
