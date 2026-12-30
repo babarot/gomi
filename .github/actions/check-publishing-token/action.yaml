@@ -1,0 +1,34 @@
+# Synced from babarot/github-config.
+name: Check a publishing token
+description: Fails unless the token can push to the repository. Run it before a release is tagged.
+
+inputs:
+  token:
+    description: The token to check. An empty one, such as a secret that is not set, fails.
+    required: true
+  repository:
+    description: The repository the release pushes to with the token, as owner/name.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # A release is published before it is pushed to the Homebrew tap or the NUR
+    # repository, and a published release is immutable, so a token that no
+    # longer works leaves the release half done. The request is the first one
+    # of a git push, which GitHub answers with 200 only to a token that can
+    # write to the repository; it changes nothing
+    - name: Ask GitHub whether the token can push
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        REPOSITORY: ${{ inputs.repository }}
+      run: |
+        status=$(printf 'user = "x-access-token:%s"\n' "$TOKEN" |
+          curl -sS -K - --retry 3 --max-time 20 -o /dev/null -w '%{http_code}' \
+            "https://github.com/$REPOSITORY.git/info/refs?service=git-receive-pack") || true
+        if [ "$status" != 200 ]; then
+          echo "::error::the token cannot push to $REPOSITORY (HTTP $status); it may be missing, expired or revoked. Set a new one, then re-run this job"
+          exit 1
+        fi
+        echo "the token can push to $REPOSITORY"
